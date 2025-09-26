@@ -1,0 +1,69 @@
+/**
+ * @file options.cpp
+ * @author Patrik Procházka (xprochp00)
+ * @brief Options class source file
+ */
+
+#include "../include/dns/options.hpp"
+#include "../include/exceptions/option_exception.hpp"
+#include <iostream>
+#include <string>
+
+void Options::parse(int argc, char **argv) {
+    if (argc < 5) {
+        throw OptionException("Required options not specified");
+    }
+
+    int opt = 0;
+
+    while ((opt = getopt(argc, argv, ":s:p:f:")) != -1) {
+        switch(opt) {
+            case SERVER_OPT:
+                check_option_value(optarg, opt);
+                m_server = optarg;
+                break;
+                
+            case PORT_OPT:
+                check_option_value(optarg, opt);
+                m_port = parse_port_number(optarg);
+                break;
+
+            case FILE_OPT:
+                check_option_value(optarg, opt);
+                m_file = optarg;
+                break;
+
+            case ':':
+                throw OptionException("Missing argument for option -" +
+                    std::string(1, static_cast<char>(opt)));
+                break;
+
+            case '?':
+            default:
+                throw OptionException("Invalid option specified");
+        }
+    }
+
+    if (m_server.empty()) {
+        throw OptionException("Server name or address not specified");
+    }
+
+    if (m_file.empty()) {
+        throw OptionException("File name not specified");
+    }
+}
+
+uint16_t Options::parse_port_number(const std::string &port_str) const {
+    try {
+        int port = std::stoi(port_str);
+
+        if (port < MIN_PORT || port > MAX_PORT) {
+            throw OptionException("Port out of range");
+        }
+
+        return (uint16_t) port;
+    }
+    catch (const std::invalid_argument &e) {
+        throw OptionException("Invalid or missing port specified");
+    }
+}
