@@ -8,8 +8,6 @@
 #define OPTIONS_HPP
 
 #include <unistd.h>
-#include <string>
-#include <stdint.h>
 #include <stdint.h>
 #include "../exceptions/option_exception.hpp"
 

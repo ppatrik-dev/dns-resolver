@@ -7,6 +7,7 @@
 #include <iostream>
 #include "../include/dns/resolver.hpp"
 #include "../include/exceptions/option_exception.hpp"
+#include "../include/exceptions/trie_exception.hpp"
 
 int main(int argc, char **argv) {
     
@@ -16,6 +17,10 @@ int main(int argc, char **argv) {
     }
     catch (const OptionException &e) {
         std::cerr << "Option Error: " << e.what() << std::endl;
+        return EXIT_FAILURE;
+    }
+    catch (const TrieException &e) {
+        std::cerr << "File Error: " << e.what() << std::endl;
         return EXIT_FAILURE;
     }
 

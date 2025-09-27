@@ -1,9 +1,14 @@
+/**
+ * @file option_exception.hpp
+ * @author Patrik Procházka (xprochp00)
+ * @brief OptionException class header file
+ */
+
 #ifndef OPTION_EXCEPTION_HPP
 #define OPTION_EXCEPTION_HPP
 
 #include <exception>
 #include <string>
-#include <iostream>
 
 class OptionException : public std::exception {
 private:

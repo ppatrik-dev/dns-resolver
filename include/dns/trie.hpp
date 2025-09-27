@@ -1,0 +1,36 @@
+/**
+ * @file trie.hpp
+ * @author Patrik Procházka (xprochp00)
+ * @brief Trie class header file
+ */
+
+#ifndef TRIE_HPP
+#define TRIE_HPP
+
+#include <vector>
+#include <string>
+#include <regex>
+#include <unordered_map>
+
+class Trie {
+private:
+    struct Node {
+        bool blocked = false;
+        std::unordered_map<std::string, Node*> children;
+    };
+
+    Node* const m_root;
+    unsigned long m_line_counter = 0;
+    static std::regex domain_regex;
+
+public:
+    Trie(const std::string &filename);
+    std::vector<std::string> parse_domain(const std::string &domain_name);
+    // ~Trie();
+
+private:
+    void add_domain(const std::string &domain_name);
+    void print(Node* node, int level);
+};
+
+#endif

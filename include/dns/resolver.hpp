@@ -8,14 +8,16 @@
 #define RESOLVER_HPP
 
 #include "options.hpp"
+#include "trie.hpp"
 
 class Resolver {
 private:
     const Options m_opts;
+    const Trie m_trie;
 
 public:
     Resolver(int argc, char **argv):
-        m_opts(Options(argc, argv)) {}
+        m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())) {}
 
     void listen() {}
 
