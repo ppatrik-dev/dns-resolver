@@ -70,9 +70,19 @@ std::vector<std::string> Trie::parse_domain(const std::string &domain_name) {
     return sub_domains;
 }
 
+Trie::~Trie() {
+    clear_domain(m_root);
+}
+
+void Trie::clear_domain(Node *node) {
+    for (const auto &pair : node->children) {
+        clear_domain(pair.second);
+    }
+
+    delete node;
+}
+
 void Trie::print(Node* node, int level) {
-
-
     for (const auto& pair : node->children) {
         for (int i = 0; i < level; ++i) {
             std::cout << "\t";

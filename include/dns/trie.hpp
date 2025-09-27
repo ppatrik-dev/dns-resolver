@@ -25,11 +25,12 @@ private:
 
 public:
     Trie(const std::string &filename);
+    ~Trie();
     std::vector<std::string> parse_domain(const std::string &domain_name);
-    // ~Trie();
 
 private:
     void add_domain(const std::string &domain_name);
+    void clear_domain(Node *node);
     void print(Node* node, int level);
 };
 
