@@ -25,7 +25,10 @@ $(BUILDDIR)/%.o: $(SRCDIR)/%.cpp
 
 -include $(DEPS)
 
-.PHONY: clean
+.PHONY: test clean
+
+test: $(TARGET)
+	cd test/ && ./test.sh
 
 clean:
 	rm -rf $(BUILDDIR) $(TARGET)

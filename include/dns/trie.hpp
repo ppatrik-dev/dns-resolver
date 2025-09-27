@@ -32,7 +32,7 @@ public:
 private:
     void add_domain(const std::string &domain_name);
     void clear_domain(Node *node);
-    void print(Node* node, int level) const;
+    void print_tree(Node* node, int level) const;
 };
 
 #endif

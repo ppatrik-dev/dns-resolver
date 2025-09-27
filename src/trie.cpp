@@ -32,7 +32,7 @@ Trie::Trie(const std::string &filename): m_root(new Node) {
         }
     }
 
-    print(m_root, 0);
+    print_tree(m_root, 0);
     file.close();
 }
 
@@ -108,13 +108,15 @@ void Trie::clear_domain(Node *node) {
     delete node;
 }
 
-void Trie::print(Node* node, int level) const{
+void Trie::print_tree(Node* node, int level) const{
     for (const auto& pair : node->children) {
         for (int i = 0; i < level; ++i) {
-            std::cout << "\t";
+            std::cout << "  ";
         }
 
-        std::cout << pair.first << (pair.second->blocked ? " [x]" : "") << "\n";
-        print(pair.second, level + 1);
+        std::cout << pair.first << ": " << (pair.second->blocked ? "true" : "") << "\n";
+        print_tree(pair.second, level + 1);
+
+        if (level == 0) std::cout << "\n";
     }
 }
