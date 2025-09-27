@@ -9,15 +9,16 @@
 #include <sstream>
 #include "../include/dns/trie.hpp"
 #include "../include/exceptions/trie_exception.hpp"
+#include "../include/exceptions/option_exception.hpp"
 
-std::regex Trie::domain_regex{R"(^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+([a-zA-Z0-9]{2,})$)"};
+std::regex Trie::domain_regex{"^([a-z0-9]+(-[a-z0-9]+)*\\.)*[a-z]{2,}$"};
 
 Trie::Trie(const std::string &filename): m_root(new Node) {
     std::ifstream file(filename);
     std::string line;
 
     if (!file.is_open()) {
-        throw TrieException("Failed to open file");
+        throw OptionException("Failed to open file");
     }
 
     while (std::getline(file, line)) {
@@ -52,15 +53,17 @@ void Trie::add_domain(const std::string &domain_name) {
             node = tmp;
         }
     }
+
+    node->blocked = true;
 }
 
-std::vector<std::string> Trie::parse_domain(const std::string &domain_name) {
+std::vector<std::string> Trie::parse_domain(const std::string &domain_name) const{
     std::vector<std::string> sub_domains;
     std::stringstream stream(domain_name);
     std::string sub;
 
     if (!std::regex_match(domain_name, domain_regex)) {
-        throw TrieException("Invalid domain format at line " + std::to_string(m_line_counter));
+        throw TrieException("Invalid domain format in file at line " + std::to_string(m_line_counter));
     }
 
     while (std::getline(stream, sub, '.')) {
@@ -68,6 +71,28 @@ std::vector<std::string> Trie::parse_domain(const std::string &domain_name) {
     }
     
     return sub_domains;
+}
+
+bool Trie::is_blocked(const std::string &domain_name) const{
+    Node *node = m_root;
+
+    auto domains = parse_domain(domain_name);
+
+    for (auto it = domains.rbegin(); it != domains.rend(); ++it) {
+        auto child = node->children.find(*it);
+        
+        if (child == node->children.end()) {
+            return false;
+        }
+
+        node = child->second;
+
+        if (node->blocked) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 Trie::~Trie() {
@@ -82,13 +107,13 @@ void Trie::clear_domain(Node *node) {
     delete node;
 }
 
-void Trie::print(Node* node, int level) {
+void Trie::print(Node* node, int level) const{
     for (const auto& pair : node->children) {
         for (int i = 0; i < level; ++i) {
             std::cout << "\t";
         }
 
-        std::cout << pair.first << "\n";
+        std::cout << pair.first << (pair.second->blocked ? " [x]" : "") << "\n";
         print(pair.second, level + 1);
     }
 }

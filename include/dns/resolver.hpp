@@ -9,6 +9,7 @@
 
 #include "options.hpp"
 #include "trie.hpp"
+#include <assert.h>
 
 class Resolver {
 private:
@@ -19,7 +20,7 @@ public:
     Resolver(int argc, char **argv):
         m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())) {}
 
-    void listen() {}
+    void listen();
 
 };
 

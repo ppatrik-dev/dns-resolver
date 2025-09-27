@@ -20,7 +20,7 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
     catch (const TrieException &e) {
-        std::cerr << "File Error: " << e.what() << std::endl;
+        std::cerr << "Domain Error: " << e.what() << std::endl;
         return EXIT_FAILURE;
     }
 

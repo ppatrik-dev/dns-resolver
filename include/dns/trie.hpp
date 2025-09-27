@@ -26,12 +26,13 @@ private:
 public:
     Trie(const std::string &filename);
     ~Trie();
-    std::vector<std::string> parse_domain(const std::string &domain_name);
+    std::vector<std::string> parse_domain(const std::string &domain_name) const;
+    bool is_blocked(const std::string &domain_name) const;
 
 private:
     void add_domain(const std::string &domain_name);
     void clear_domain(Node *node);
-    void print(Node* node, int level);
+    void print(Node* node, int level) const;
 };
 
 #endif
