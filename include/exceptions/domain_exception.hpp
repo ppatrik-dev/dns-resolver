@@ -1,7 +1,7 @@
 /**
  * @file trie_exception.hpp
  * @author Patrik Procházka (xprochp00)
- * @brief TrieException class header file
+ * @brief DomainException class header file
  */
 
 #ifndef TRIE_EXCEPTION_HPP
@@ -10,12 +10,12 @@
 #include <exception>
 #include <string>
 
-class TrieException : public std::exception {
+class DomainException : public std::exception {
 private:
     std::string m_message;
 
 public:
-    TrieException(const std::string &msg):
+    DomainException(const std::string &msg):
         m_message(msg) {}
 
     const char* what() const noexcept override {

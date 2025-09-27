@@ -7,7 +7,7 @@
 #include <iostream>
 #include "../include/dns/resolver.hpp"
 #include "../include/exceptions/option_exception.hpp"
-#include "../include/exceptions/trie_exception.hpp"
+#include "../include/exceptions/domain_exception.hpp"
 
 int main(int argc, char **argv) {
     
@@ -19,7 +19,7 @@ int main(int argc, char **argv) {
         std::cerr << "Option Error: " << e.what() << std::endl;
         return EXIT_FAILURE;
     }
-    catch (const TrieException &e) {
+    catch (const DomainException &e) {
         std::cerr << "Domain Error: " << e.what() << std::endl;
         return EXIT_FAILURE;
     }

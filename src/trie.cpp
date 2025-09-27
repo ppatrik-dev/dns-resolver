@@ -8,7 +8,7 @@
 #include <fstream>
 #include <sstream>
 #include "../include/dns/trie.hpp"
-#include "../include/exceptions/trie_exception.hpp"
+#include "../include/exceptions/domain_exception.hpp"
 #include "../include/exceptions/option_exception.hpp"
 
 std::regex Trie::domain_regex{"^([a-z0-9]+(-[a-z0-9]+)*\\.)*[a-z]{2,}$"};
@@ -63,7 +63,8 @@ std::vector<std::string> Trie::parse_domain(const std::string &domain_name) cons
     std::string sub;
 
     if (!std::regex_match(domain_name, domain_regex)) {
-        throw TrieException("Invalid domain format in file at line " + std::to_string(m_line_counter));
+        throw DomainException("Invalid domain format in file at line " + 
+            std::to_string(m_line_counter));
     }
 
     while (std::getline(stream, sub, '.')) {
