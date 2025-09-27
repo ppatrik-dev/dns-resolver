@@ -29,4 +29,6 @@ void Resolver::listen() {
     // Test "cn"
     TEST(m_trie.is_blocked("cn") == true);
     TEST(m_trie.is_blocked("anything.cn") == true);
+    TEST(m_trie.is_blocked("1cn") == true);
+    TEST(m_trie.is_blocked("hidden-cn") == true);
 }

@@ -11,7 +11,9 @@
 #include "../include/exceptions/domain_exception.hpp"
 #include "../include/exceptions/option_exception.hpp"
 
-std::regex Trie::domain_regex{"^([a-z0-9]+(-[a-z0-9]+)*\\.)*[a-z]{2,}$"};
+std::regex Trie::domain_regex{
+    "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$"
+};
 
 Trie::Trie(const std::string &filename): m_root(new Node) {
     std::ifstream file(filename);
@@ -22,12 +24,13 @@ Trie::Trie(const std::string &filename): m_root(new Node) {
     }
 
     while (std::getline(file, line)) {
+        m_line_counter++;
+
         if (!line.empty()) {
             if (line.back() == '\r') {
                 line.pop_back();
             }
             
-            m_line_counter++;
             add_domain(line);
         }
     }
@@ -38,10 +41,14 @@ Trie::Trie(const std::string &filename): m_root(new Node) {
 
 void Trie::add_domain(const std::string &domain_name) {
     Node *node = m_root;
+    std::vector<std::string> domain_subs;
 
-    auto domains = parse_domain(domain_name);
+    if (!parse_domain(domain_name, domain_subs)) {
+        std::cerr << "Invalid domain format in file at line " + 
+            std::to_string(m_line_counter) << std::endl;
+    }
 
-    for (auto it = domains.rbegin(); it != domains.rend(); ++it) {
+    for (auto it = domain_subs.rbegin(); it != domain_subs.rend(); ++it) {
         auto child = node->children.find(*it);
 
         if (child != node->children.end()) {
@@ -57,29 +64,30 @@ void Trie::add_domain(const std::string &domain_name) {
     node->blocked = true;
 }
 
-std::vector<std::string> Trie::parse_domain(const std::string &domain_name) const{
-    std::vector<std::string> sub_domains;
+bool Trie::parse_domain(const std::string &domain_name, std::vector<std::string> &domain_subs) const {
     std::stringstream stream(domain_name);
     std::string sub;
 
     if (!std::regex_match(domain_name, domain_regex)) {
-        throw DomainException("Invalid domain format in file at line " + 
-            std::to_string(m_line_counter));
+        return false;
     }
 
     while (std::getline(stream, sub, '.')) {
-        sub_domains.push_back(sub);
+        domain_subs.push_back(sub);
     }
     
-    return sub_domains;
+    return true;
 }
 
-bool Trie::is_blocked(const std::string &domain_name) const{
+bool Trie::is_blocked(const std::string &domain_name) const {
     Node *node = m_root;
+    std::vector<std::string> domain_subs;
 
-    auto domains = parse_domain(domain_name);
+    if (!parse_domain(domain_name, domain_subs)) {
+        throw DomainException("Invalid domain name format specified");
+    }
 
-    for (auto it = domains.rbegin(); it != domains.rend(); ++it) {
+    for (auto it = domain_subs.rbegin(); it != domain_subs.rend(); ++it) {
         auto child = node->children.find(*it);
         
         if (child == node->children.end()) {
