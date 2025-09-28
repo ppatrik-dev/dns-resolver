@@ -16,15 +16,24 @@
 #include "../include/exceptions/option_exception.hpp"
 
 void Resolver::listen() {
-
+   
 }
 
-void Resolver::create_socket() {
+void Resolver::create_and_bind_socket() {
     int m_sockfd = socket(m_family, m_sock_type, m_protocol);
     
     if (m_sockfd < 0) {
         int err = errno;
         throw NetworkException(strerror(err));
+    }
+
+    std::memset(&m_res_addr, 0, sizeof(m_res_addr));
+    m_res_addr.sin_family = m_family;
+    m_res_addr.sin_addr.s_addr = m_interface;
+    m_res_addr.sin_port = htons(m_port);
+
+    if (bind(m_sockfd, (struct sockaddr*)&m_res_addr, sizeof(m_res_addr))) {
+        throw NetworkException(std::strerror(errno));
     }
 }
 

@@ -7,9 +7,10 @@
 #ifndef RESOLVER_HPP
 #define RESOLVER_HPP
 
-#include "options.hpp"
 #include "trie.hpp"
+#include "options.hpp"
 #include <arpa/inet.h>
+#include <sys/socket.h>
 
 class Resolver {
 private:
@@ -17,20 +18,24 @@ private:
     const Trie m_trie;
 
     std::string m_dest_ip;
-
+    
+    uint16_t m_port;
     int m_sockfd;
     const int m_family;
     const int m_sock_type;
     const int m_protocol;
+    const int m_interface;
+
+    struct sockaddr_in m_res_addr;
 
 public:
     Resolver(int argc, char **argv)
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())), 
-          m_sockfd(-1), m_family(AF_INET), m_sock_type(SOCK_DGRAM),
-          m_protocol(IPPROTO_UDP)
+          m_port(m_opts.get_port()), m_sockfd(-1), m_family(AF_INET),
+          m_sock_type(SOCK_DGRAM), m_protocol(IPPROTO_UDP), m_interface(INADDR_ANY)
         {
             resolve_destination_address();
-            create_socket();
+            create_and_bind_socket();
         }
 
     ~Resolver() {
@@ -39,7 +44,7 @@ public:
 
 protected:
     void resolve_destination_address();
-    void create_socket();
+    void create_and_bind_socket();
 
 public:
     void listen();
