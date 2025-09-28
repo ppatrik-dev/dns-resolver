@@ -7,20 +7,13 @@
 #ifndef OPTION_EXCEPTION_HPP
 #define OPTION_EXCEPTION_HPP
 
-#include <exception>
+#include <stdexcept>
 #include <string>
 
-class OptionException : public std::exception {
-private:
-    std::string m_message;
-
+class OptionException : public std::logic_error {
 public:
-    OptionException(const std::string &msg):
-        m_message(msg) {}
-
-    const char* what() const noexcept override {
-        return m_message.c_str();
-    }
+    explicit OptionException(const std::string &msg)
+        : std::logic_error("Option Error: " + msg) {}
 };
 
 #endif

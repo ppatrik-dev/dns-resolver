@@ -1,26 +1,19 @@
 /**
- * @file trie_exception.hpp
+ * @file domain_exception.hpp
  * @author Patrik Procházka (xprochp00)
  * @brief DomainException class header file
  */
 
-#ifndef TRIE_EXCEPTION_HPP
-#define TRIE_EXCEPTION_HPP
+#ifndef DOMAIN_EXCEPTION_HPP
+#define DOMAIN_EXCEPTION_HPP
 
-#include <exception>
+#include <stdexcept>
 #include <string>
 
-class DomainException : public std::exception {
-private:
-    std::string m_message;
-
+class DomainException : public std::logic_error {
 public:
-    DomainException(const std::string &msg):
-        m_message(msg) {}
-
-    const char* what() const noexcept override {
-        return m_message.c_str();
-    }
+    explicit DomainException(const std::string &msg)
+        : std::logic_error("Domain Error: " + msg) {}
 };
 
 #endif
