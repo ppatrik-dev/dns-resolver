@@ -9,6 +9,8 @@
 
 #include <stdexcept>
 #include <string>
+#include <cstring>
+#include <cerrno>
 
 class NetworkException : public std::runtime_error {
 public:

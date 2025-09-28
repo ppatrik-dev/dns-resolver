@@ -35,7 +35,7 @@ Trie::Trie(const std::string &filename): m_root(new Node) {
         }
     }
 
-    print_tree(m_root, 0);
+    // print_tree(m_root, 0);
     file.close();
 }
 
@@ -44,8 +44,8 @@ void Trie::add_domain(const std::string &domain_name) {
     std::vector<std::string> domain_subs;
 
     if (!parse_domain(domain_name, domain_subs)) {
-        std::cerr << "Invalid domain format in file at line " + 
-            std::to_string(m_line_counter) << std::endl;
+        std::cerr << "Warning: Invalid domain format in file at line " + 
+            std::to_string(m_line_counter) << " [skip domain]" << std::endl;
     }
 
     for (auto it = domain_subs.rbegin(); it != domain_subs.rend(); ++it) {

@@ -16,13 +16,20 @@ private:
     const Options m_opts;
     const Trie m_trie;
 
-public:
-    Resolver(int argc, char **argv):
-        m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())) {}
+    std::string m_server_ip;
 
+public:
+    Resolver(int argc, char **argv)
+        : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())) {
+            resolve_server_address();
+        }
+
+protected:
+    void resolve_server_address();
+
+public:
     void listen();
 
-public:
     const Options& get_options() const {
         return m_opts;
     }

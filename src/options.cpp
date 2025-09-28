@@ -70,7 +70,8 @@ uint16_t Options::parse_port_number(const std::string &port_str) const {
         int port = std::stoi(port_str);
 
         if (port < MIN_PORT || port > MAX_PORT) {
-            throw OptionException("Port out of range");
+            throw OptionException("Port out of range " + 
+                std::to_string(MIN_PORT) + "-" + std::to_string(MAX_PORT));
         }
 
         return (uint16_t) port;
