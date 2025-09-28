@@ -35,13 +35,17 @@ void Options::parse(int argc, char **argv) {
 
             case ':':
                 throw OptionException("Missing argument for option -" +
-                    std::string(1, static_cast<char>(opt)));
+                    std::string(1, static_cast<char>(optopt)));
                 break;
 
             case '?':
             default:
                 throw OptionException("Invalid option specified");
         }
+    }
+
+    if (optind < argc) {
+        throw OptionException("Unexpected option " + std::string(argv[optind]));
     }
 
     if (m_server.empty()) {
