@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include "../exceptions/option_exception.hpp"
 
-#define SERVER_OPT  's'
+#define TARGET_OPT  's'
 #define PORT_OPT    'p'
 #define FILE_OPT    'f'
 
@@ -23,7 +23,7 @@
 
 class Options {
 private:
-    std::string m_server;
+    std::string m_target;
     uint16_t m_port;
     std::string m_file;
 
@@ -40,8 +40,8 @@ private:
     void check_option_value(char *optarg, int optopt) const;
 
 public:
-    const std::string& get_server() const {
-        return m_server;
+    const std::string& get_target() const {
+        return m_target;
     }
 
     uint16_t get_port() const {

@@ -16,7 +16,7 @@ private:
     const Options m_opts;
     const Trie m_trie;
 
-    std::string m_server_ip;
+    std::string m_dest_ip;
 
     int m_sockfd;
     const int m_family;
@@ -29,7 +29,7 @@ public:
           m_sockfd(-1), m_family(AF_INET), m_sock_type(SOCK_DGRAM),
           m_protocol(IPPROTO_UDP)
         {
-            resolve_server_address();
+            resolve_destination_address();
             create_socket();
         }
 
@@ -38,7 +38,7 @@ public:
     }
 
 protected:
-    void resolve_server_address();
+    void resolve_destination_address();
     void create_socket();
 
 public:
