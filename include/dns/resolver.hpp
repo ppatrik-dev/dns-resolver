@@ -12,12 +12,15 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 
+#define BUFFER_SIZE 1024
+
 class Resolver {
 private:
     const Options m_opts;
     const Trie m_trie;
 
     std::string m_dest_ip;
+    struct sockaddr_in m_res_addr;
     
     uint16_t m_port;
     int m_sockfd;
@@ -25,14 +28,13 @@ private:
     const int m_sock_type;
     const int m_protocol;
     const int m_interface;
-
-    struct sockaddr_in m_res_addr;
-
+    
 public:
     Resolver(int argc, char **argv)
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())), 
-          m_port(m_opts.get_port()), m_sockfd(-1), m_family(AF_INET),
-          m_sock_type(SOCK_DGRAM), m_protocol(IPPROTO_UDP), m_interface(INADDR_ANY)
+          m_res_addr{}, m_port(m_opts.get_port()), m_sockfd(-1), 
+          m_family(AF_INET), m_sock_type(SOCK_DGRAM), 
+          m_protocol(IPPROTO_UDP), m_interface(INADDR_ANY)
         {
             resolve_destination_address();
             create_and_bind_socket();
