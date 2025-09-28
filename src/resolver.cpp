@@ -16,11 +16,16 @@
 #include "../include/exceptions/option_exception.hpp"
 
 void Resolver::listen() {
-    // std::cout << m_opts.get_port() << "\n";
-    // std::cout << m_opts.get_file() << "\n";
-    // std::cout << m_opts.get_server() << "\n";
 
-    std::cout << m_server_ip << "\n";
+}
+
+void Resolver::create_socket() {
+    int m_sockfd = socket(m_family, m_sock_type, m_protocol);
+    
+    if (m_sockfd < 0) {
+        int err = errno;
+        throw NetworkException(strerror(err));
+    }
 }
 
 void Resolver::resolve_server_address() {
