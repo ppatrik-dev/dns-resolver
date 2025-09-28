@@ -10,6 +10,7 @@
 #include <netdb.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
+#include "../include/dns/query.hpp"
 #include "../include/dns/resolver.hpp"
 #include "../include/exceptions/network_exception.hpp"
 #include "../include/exceptions/option_exception.hpp"
@@ -18,7 +19,7 @@ void Resolver::listen() {
     struct sockaddr_in sender_addr{};
     socklen_t sender_addr_len = sizeof(sender_addr);
 
-    char packet_buffer[BUFFER_SIZE];
+    uint8_t packet_buffer[Message::PACKET_SIZE];
     int bytes_received;
     
     while (true) {
@@ -33,9 +34,11 @@ void Resolver::listen() {
         }
 
         packet_buffer[bytes_received] = '\0';
-        std::cout << "Received " << inet_ntoa(sender_addr.sin_addr)
-                  << ":" << ntohs(sender_addr.sin_port)
-                  << " -> " << packet_buffer << std::endl;
+
+        if (bytes_received >= 12) {
+            auto query = new Query(packet_buffer);
+            query->parse(packet_buffer);
+        }
     }
 }
 

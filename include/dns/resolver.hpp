@@ -12,8 +12,6 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 
-#define BUFFER_SIZE 1024
-
 class Resolver {
 private:
     const Options m_opts;
