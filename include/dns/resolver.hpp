@@ -22,6 +22,14 @@ public:
 
     void listen();
 
+public:
+    const Options& get_options() const {
+        return m_opts;
+    }
+
+    const Trie& get_trie() const {
+        return m_trie;
+    }
 };
 
 #endif

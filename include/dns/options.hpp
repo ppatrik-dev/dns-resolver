@@ -37,13 +37,7 @@ private:
 
     uint16_t parse_port_number(const std::string &port_str) const;
 
-    void check_option_value(char *optarg, int optopt) const {
-        std::string option(1, static_cast<char>(optopt));
-
-        if (!optarg || optarg[0] == '-') {
-            throw OptionException("Argument for -" + option + " unspecified");
-        }
-    }
+    void check_option_value(char *optarg, int optopt) const;
 
 public:
     const std::string& get_server() const {

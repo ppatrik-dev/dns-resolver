@@ -53,6 +53,14 @@ void Options::parse(int argc, char **argv) {
     }
 }
 
+void Options::check_option_value(char *optarg, int optopt) const {
+        std::string option(1, static_cast<char>(optopt));
+
+        if (!optarg || optarg[0] == '-') {
+            throw OptionException("Argument for -" + option + " unspecified");
+        }
+    }
+
 uint16_t Options::parse_port_number(const std::string &port_str) const {
     try {
         int port = std::stoi(port_str);
