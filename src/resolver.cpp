@@ -37,7 +37,7 @@ void Resolver::listen() {
 
         if (bytes_received >= 12) {
             auto query = new Query(packet_buffer);
-            query->parse(packet_buffer);
+            query->parse();
         }
     }
 }
