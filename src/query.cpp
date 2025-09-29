@@ -10,16 +10,24 @@
 #include "../include/exceptions/network_exception.hpp"
 
 void Query::parse() {
-    if (header.flags.qr != 0) {
-        Logger::warning("Received message is not dns query");
+    if (!Message::is_valid()) {
+        Logger::warning("Received message is not valid dns query");
+        return;
     }
-
-    if (header.qdcount != 1) {
+    
+    if (header.qdcount < 1) {
+        Logger::warning("Invalid number of entries in question section");
+        return;
+    }
+    
+    if (header.qdcount > 1) {
         Logger::warning("Multiple entries in question section not supported");
+        return;
     }
-
+    
     if (question.qtype != 1) {
-        Logger::warning("Received dns query do not include record type A");
+        Logger::warning("Received dns query must contain record type A");
+        return;
     }
 
     print();

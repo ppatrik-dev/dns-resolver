@@ -12,7 +12,12 @@
 
 class Message {
 public:
-    static const int PACKET_SIZE{512};
+    static const int MIN_SIZE{12};
+    static const int MAX_SIZE{512};
+
+    enum message_type {
+        QUERY, RESPONSE
+    };
 
 protected:
     struct Header {
@@ -63,6 +68,9 @@ protected:
     virtual void parse() = 0;
 
 public:
+    static message_type get_type(const uint8_t *buffer);
+    bool is_valid() const;
+
     virtual void print();
 
 };

@@ -19,7 +19,7 @@ void Resolver::listen() {
     struct sockaddr_in sender_addr{};
     socklen_t sender_addr_len = sizeof(sender_addr);
 
-    uint8_t packet_buffer[Message::PACKET_SIZE];
+    uint8_t packet_buffer[Message::MAX_SIZE];
     int bytes_received;
     
     while (true) {
@@ -35,9 +35,13 @@ void Resolver::listen() {
 
         packet_buffer[bytes_received] = '\0';
 
-        if (bytes_received >= 12) {
-            auto query = new Query(packet_buffer);
-            query->parse();
+        if (bytes_received >= Message::MIN_SIZE) {
+            auto msg_type = Message::get_type(packet_buffer);
+            
+            if (msg_type == Message::QUERY) {
+                auto query = new Query(packet_buffer);
+                query->parse();
+            }
         }
     }
 }

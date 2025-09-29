@@ -8,6 +8,21 @@
 #include "message.hpp"
 #include "../include/logger.hpp"
 
+Message::message_type Message::get_type(const uint8_t *buffer) {
+    uint16_t flags = ntohs(*(uint16_t*)(buffer + 2));
+    int qr = (flags & 0x8000) >> 15;
+
+    return static_cast<message_type>(qr);
+}
+
+bool Message::is_valid() const {
+    return !(
+        header.flags.qr > 1 ||
+        header.flags.opcode > 5 ||
+        header.flags.rcode > 6
+    );
+}
+
 void Message::print() {
     using namespace std;
 
