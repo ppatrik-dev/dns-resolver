@@ -13,7 +13,7 @@
 class DomainException : public std::logic_error {
 public:
     explicit DomainException(const std::string &msg)
-        : std::logic_error("Domain Error: " + msg) {}
+        : std::logic_error(msg) {}
 };
 
 #endif

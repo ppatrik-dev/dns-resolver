@@ -1,0 +1,31 @@
+/**
+ * @file logger.hpp
+ * @author Patrik Procházka (xprochp00)
+ * @brief Logger class header file
+ */
+
+#ifndef LOGGER_HPP
+#define LOGGER_HPP
+
+#include <iostream>
+#include <string>
+
+class Logger {
+public:
+    inline static bool debug_enabled = false;
+
+public:
+    inline static void debug(const std::string &msg) {
+        if (debug_enabled) std::cerr << "[DEBUG] " << msg << std::endl;
+    }
+
+    inline static void warning(const std::string &msg) {
+        std::cerr << "[WARNING] " << msg << std::endl;
+    }
+
+    inline static void error(const std::string &msg) {
+        std::cerr << "[ERROR] " << msg << std::endl;
+    }
+};
+
+#endif

@@ -13,7 +13,7 @@
 class OptionException : public std::logic_error {
 public:
     explicit OptionException(const std::string &msg)
-        : std::logic_error("Option Error: " + msg) {}
+        : std::logic_error(msg) {}
 };
 
 #endif

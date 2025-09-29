@@ -6,21 +6,25 @@
 
 #include <iostream>
 #include "message.hpp"
+#include "../include/logger.hpp"
 
 void Message::print() {
-    std::cerr << "ID: " << header.id << "\n";
+    using namespace std;
+
+    Logger::debug("--- Header Section ---");
+    Logger::debug("ID: " + to_string(header.id));
+
+    Logger::debug("QR:" + to_string(header.flags.qr));
+    Logger::debug("OPCODE: " + to_string(header.flags.opcode));
+    Logger::debug("AA: " + to_string(header.flags.aa));
+    Logger::debug("TC: " + to_string(header.flags.tc));
+    Logger::debug("RD: " + to_string(header.flags.rd));
+    Logger::debug("RA: " + to_string(header.flags.ra));
+    Logger::debug("Z: " + to_string(header.flags.z));
+    Logger::debug("RCODE: " + to_string(header.flags.rcode));
     
-    std::cerr << "QR:" << header.flags.qr << "\n";
-    std::cerr << "OPCODE: " << header.flags.opcode << "\n";
-    std::cerr << "AA: " << header.flags.aa << "\n";
-    std::cerr << "TC: " << header.flags.tc << "\n";
-    std::cerr << "RD: " << header.flags.rd << "\n";
-    std::cerr << "RA: " << header.flags.ra << "\n";
-    std::cerr << "Z: " << header.flags.z << "\n";
-    std::cerr << "RCODE: " << header.flags.rcode << "\n";
-    
-    std::cerr << "QDCOUNT: " << header.qdcount << "\n";
-    std::cerr << "ANCOUNT: " << header.ancount << "\n";
-    std::cerr << "NSCOUNT: " << header.nscount << "\n";
-    std::cerr << "ARCOUNT: " << header.arcount << "\n";
+    Logger::debug("QDCOUNT: " + to_string(header.qdcount));
+    Logger::debug("ANCOUNT: " + to_string(header.ancount));
+    Logger::debug("NSCOUNT: " + to_string(header.nscount));
+    Logger::debug("ARCOUNT: " + to_string(header.arcount));
 }

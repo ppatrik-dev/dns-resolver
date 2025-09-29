@@ -6,30 +6,32 @@
 
 #include <iostream>
 #include "../include/dns/query.hpp"
+#include "../include/logger.hpp"
 #include "../include/exceptions/network_exception.hpp"
 
 void Query::parse() {
     if (header.flags.qr != 0) {
-        std::cerr << "Received message is not dns query" << std::endl;
+        Logger::warning("Received message is not dns query");
     }
 
     if (header.qdcount != 1) {
-        std::cerr << "Multiple entries in question section not supported" << std::endl;
+        Logger::warning("Multiple entries in question section not supported");
     }
 
     if (question.qtype != 1) {
-        std::cerr << "Received dns query do not include record type A" << std::endl;
+        Logger::warning("Received dns query do not include record type A");
     }
 
     print();
 }
 
 void Query::print() {
+    using namespace std;
+
     Message::print();
 
-    std::cerr << "\n-- QUESTION --\n";
-
-    std::cerr << "QNAME: " << question.qname << "\n";
-    std::cerr << "QTYPE: " << question.qtype << "\n";
-    std::cerr << "QCLASS: " << question.qclass << "\n";
+    Logger::debug("--- Question Section ---");
+    Logger::debug("QNAME: " + question.qname);
+    Logger::debug("QTYPE: " + to_string(question.qtype));
+    Logger::debug("QCLASS: " + to_string(question.qclass));
 }

@@ -15,7 +15,7 @@
 class NetworkException : public std::runtime_error {
 public:
     explicit NetworkException(const std::string& msg)
-        : std::runtime_error("Network Error: " + msg) {}
+        : std::runtime_error(msg) {}
 };
 
 #endif

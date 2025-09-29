@@ -8,6 +8,7 @@
 #include <fstream>
 #include <sstream>
 #include "../include/dns/trie.hpp"
+#include "../include/logger.hpp"
 #include "../include/exceptions/domain_exception.hpp"
 #include "../include/exceptions/option_exception.hpp"
 
@@ -44,8 +45,8 @@ void Trie::add_domain(const std::string &domain_name) {
     std::vector<std::string> domain_subs;
 
     if (!parse_domain(domain_name, domain_subs)) {
-        std::cerr << "Warning: Invalid domain format in file at line " + 
-            std::to_string(m_line_counter) << " [skip domain]" << std::endl;
+        Logger::warning("Invalid domain format in file at line " + 
+            std::to_string(m_line_counter) + " [skip domain]");
     }
 
     for (auto it = domain_subs.rbegin(); it != domain_subs.rend(); ++it) {
@@ -116,7 +117,9 @@ void Trie::clear_domain(Node *node) {
     delete node;
 }
 
-void Trie::print_tree(Node* node, int level) const{
+void Trie::print_tree(Node* node, int level) const {
+    if (!Logger::debug_enabled) return;
+
     for (const auto& pair : node->children) {
         for (int i = 0; i < level; ++i) {
             std::cout << "  ";
