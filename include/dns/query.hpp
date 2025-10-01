@@ -41,11 +41,15 @@ protected:
         }
     };
 
-    Question question;
+    Question m_question;
 
 public:
     Query(const uint8_t *buffer): Message(buffer), 
-        question(buffer + sizeof(header)) {}
+        m_question(buffer + sizeof(m_header)) {}
+
+    const std::string& get_domain_name() const {
+        return m_question.qname;
+    }
 
     void parse() override;
     void print() override;

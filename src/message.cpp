@@ -17,9 +17,9 @@ Message::message_type Message::get_type(const uint8_t *buffer) {
 
 bool Message::is_valid() const {
     return !(
-        header.flags.qr > 1 ||
-        header.flags.opcode > 5 ||
-        header.flags.rcode > 6
+        m_header.flags.qr > 1 ||
+        m_header.flags.opcode > 5 ||
+        m_header.flags.rcode > 6
     );
 }
 
@@ -27,19 +27,19 @@ void Message::print() {
     using namespace std;
 
     Logger::debug("--- Header Section ---");
-    Logger::debug("ID: " + to_string(header.id));
+    Logger::debug("ID: " + to_string(m_header.id));
 
-    Logger::debug("QR:" + to_string(header.flags.qr));
-    Logger::debug("OPCODE: " + to_string(header.flags.opcode));
-    Logger::debug("AA: " + to_string(header.flags.aa));
-    Logger::debug("TC: " + to_string(header.flags.tc));
-    Logger::debug("RD: " + to_string(header.flags.rd));
-    Logger::debug("RA: " + to_string(header.flags.ra));
-    Logger::debug("Z: " + to_string(header.flags.z));
-    Logger::debug("RCODE: " + to_string(header.flags.rcode));
+    Logger::debug("QR:" + to_string(m_header.flags.qr));
+    Logger::debug("OPCODE: " + to_string(m_header.flags.opcode));
+    Logger::debug("AA: " + to_string(m_header.flags.aa));
+    Logger::debug("TC: " + to_string(m_header.flags.tc));
+    Logger::debug("RD: " + to_string(m_header.flags.rd));
+    Logger::debug("RA: " + to_string(m_header.flags.ra));
+    Logger::debug("Z: " + to_string(m_header.flags.z));
+    Logger::debug("RCODE: " + to_string(m_header.flags.rcode));
     
-    Logger::debug("QDCOUNT: " + to_string(header.qdcount));
-    Logger::debug("ANCOUNT: " + to_string(header.ancount));
-    Logger::debug("NSCOUNT: " + to_string(header.nscount));
-    Logger::debug("ARCOUNT: " + to_string(header.arcount));
+    Logger::debug("QDCOUNT: " + to_string(m_header.qdcount));
+    Logger::debug("ANCOUNT: " + to_string(m_header.ancount));
+    Logger::debug("NSCOUNT: " + to_string(m_header.nscount));
+    Logger::debug("ARCOUNT: " + to_string(m_header.arcount));
 }

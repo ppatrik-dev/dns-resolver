@@ -59,10 +59,10 @@ protected:
         }
     };
 
-    Header header;
+    Header m_header;
 
 public:
-    Message(const uint8_t *buffer): header(buffer) {}
+    Message(const uint8_t *buffer): m_header(buffer) {}
 
 protected:
     virtual void parse() = 0;

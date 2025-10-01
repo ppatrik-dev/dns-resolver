@@ -15,17 +15,17 @@ void Query::parse() {
         return;
     }
     
-    if (header.qdcount < 1) {
-        Logger::warning("Invalid number of entries in question section");
+    if (m_header.qdcount < 1) {
+        Logger::warning("Invalid number of entries in m_question section");
         return;
     }
     
-    if (header.qdcount > 1) {
-        Logger::warning("Multiple entries in question section not supported");
+    if (m_header.qdcount > 1) {
+        Logger::warning("Multiple entries in m_question section not supported");
         return;
     }
     
-    if (question.qtype != 1) {
+    if (m_question.qtype != 1) {
         Logger::warning("Received dns query must contain record type A");
         return;
     }
@@ -39,7 +39,7 @@ void Query::print() {
     Message::print();
 
     Logger::debug("--- Question Section ---");
-    Logger::debug("QNAME: " + question.qname);
-    Logger::debug("QTYPE: " + to_string(question.qtype));
-    Logger::debug("QCLASS: " + to_string(question.qclass));
+    Logger::debug("QNAME: " + m_question.qname);
+    Logger::debug("QTYPE: " + to_string(m_question.qtype));
+    Logger::debug("QCLASS: " + to_string(m_question.qclass));
 }
