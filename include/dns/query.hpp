@@ -7,16 +7,17 @@
 #ifndef QUERY_HPP
 #define QUERY_HPP
 
+#include <string>
 #include "message.hpp"
 
 class Query : public Message {
-protected:
+private:
     struct Question {
         std::string qname;
         uint16_t qtype;
         uint16_t qclass;
 
-        Question(const uint8_t *buf) {
+        Question(const uint8_t *buf, const uint8_t **end) {
             const uint8_t *ptr = buf;
             qname.clear();
 
@@ -38,21 +39,40 @@ protected:
 
             qclass = ntohs(*((uint16_t*)ptr));
             ptr += 2;
+
+            *end = ptr;
+        }
+
+        Question(const Question &other) {
+            qname = other.qname;
+            qtype = other.qtype;
+            qclass = other.qclass;
         }
     };
 
+protected:
     Question m_question;
+    const uint8_t *m_ptr;
 
 public:
     Query(const uint8_t *buffer): Message(buffer), 
-        m_question(buffer + sizeof(m_header)) {}
+        m_question(buffer + sizeof(m_header), &m_ptr) {}
 
+    Query(const Query &other): Message(other),
+        m_question(other.m_question) {m_ptr = other.m_ptr;}
+        
     const std::string& get_domain_name() const {
         return m_question.qname;
     }
 
+    Question get_question() const {
+        return m_question;
+    }
+
     void parse() override;
     void print() override;
+
+    virtual std::vector<char> create_buffer() override;
 };
 
 #endif

@@ -9,6 +9,7 @@
 
 #include "trie.hpp"
 #include "options.hpp"
+#include "message.hpp"
 #include <arpa/inet.h>
 #include <sys/socket.h>
 
@@ -48,6 +49,7 @@ protected:
 
 public:
     void listen();
+    void send(Message *msg, sockaddr_in client_addr);
 
     const Options& get_options() const {
         return m_opts;

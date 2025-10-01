@@ -10,37 +10,73 @@
 #include <netdb.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
-#include "../include/dns/query.hpp"
+#include "../include/logger.hpp"
 #include "../include/dns/resolver.hpp"
+#include "../include/dns/query.hpp"
+#include "../include/dns/response.hpp"
 #include "../include/exceptions/network_exception.hpp"
 #include "../include/exceptions/option_exception.hpp"
 
-void Resolver::listen() {
-    struct sockaddr_in sender_addr{};
-    socklen_t sender_addr_len = sizeof(sender_addr);
+void Resolver::send(Message *msg, sockaddr_in client_addr) {
+    if (auto response = dynamic_cast<Response*>(msg)) {
+        // response->print();
 
-    uint8_t packet_buffer[Message::MAX_SIZE];
+        char buffer[Message::PACKET_SIZE]{};
+        auto data = response->create_buffer().data();
+
+        std::memcpy(buffer, data, sizeof(data));
+
+        ssize_t sent = sendto(m_sockfd, buffer, sizeof(buffer), 0, 
+            (sockaddr*)&client_addr, sizeof(client_addr));
+
+        if (sent < 0) {
+            Logger::error(std::strerror(errno));
+        }
+
+    }
+    else if (auto query = dynamic_cast<Query*>(msg)) {}
+}
+
+void Resolver::listen() {
+    struct sockaddr_in client_addr{};
+    socklen_t sender_addr_len = sizeof(client_addr);
+
+    uint8_t packet_buffer[Message::PACKET_SIZE];
     int bytes_received;
     
     while (true) {
         bytes_received = recvfrom(
             m_sockfd, packet_buffer, sizeof(packet_buffer)-1, 
-            0, (sockaddr*)&sender_addr, &sender_addr_len
+            0, (sockaddr*)&client_addr, &sender_addr_len
         );
 
         if (bytes_received < 0) {
-            perror("recvfrom");
+            Logger::error(std::strerror(errno));
             continue;
         }
 
         packet_buffer[bytes_received] = '\0';
 
-        if (bytes_received >= Message::MIN_SIZE) {
+        if (bytes_received >= Message::HEADER_SIZE) {
             auto msg_type = Message::get_type(packet_buffer);
             
             if (msg_type == Message::QUERY) {
                 auto query = new Query(packet_buffer);
                 query->parse();
+                // query->print();
+
+                auto filtered = m_trie.is_blocked(query->get_domain_name());
+                if (filtered) {
+                    Logger::warning("Domain name specified in dns query filtered");
+
+                    auto response = new Response(*query);
+                    
+                    send(response, client_addr);
+
+                    delete response;
+                }
+
+                delete query;
             }
         }
     }

@@ -9,17 +9,11 @@
 
 #include <stdint.h>
 #include <arpa/inet.h>
+#include <vector>
+#include <cstring>
 
 class Message {
-public:
-    static const int MIN_SIZE{12};
-    static const int MAX_SIZE{512};
-
-    enum message_type {
-        QUERY, RESPONSE
-    };
-
-protected:
+private:
     struct Header {
         uint16_t id;
 
@@ -57,22 +51,45 @@ protected:
             nscount = ntohs(*(uint16_t*)(buf + 8));
             arcount = ntohs(*(uint16_t*)(buf + 10));
         }
+
+        Header(const Header &other) {
+            id = other.id;
+            flags = other.flags;
+            qdcount = other.qdcount;
+            ancount = other.ancount;
+            nscount = other.nscount;
+            arcount = other.arcount;
+        }
     };
 
+protected:
     Header m_header;
 
 public:
-    Message(const uint8_t *buffer): m_header(buffer) {}
+    static const int HEADER_SIZE{12};
+    static const int PACKET_SIZE{512};
 
-protected:
-    virtual void parse() = 0;
+    enum message_type {
+        QUERY, RESPONSE
+    };
 
 public:
+    Message(const uint8_t *buffer): m_header(buffer) {}
+    Message(const Message &other): m_header(other.m_header) {}
+
+    virtual ~Message() = default;
+
+    Header get_header() const {
+        return m_header;
+    }
+
     static message_type get_type(const uint8_t *buffer);
     bool is_valid() const;
 
     virtual void print();
+    virtual void parse();
 
+    virtual std::vector<char> create_buffer();
 };
 
 #endif

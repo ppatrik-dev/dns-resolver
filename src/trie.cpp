@@ -65,7 +65,7 @@ void Trie::add_domain(const std::string &domain_name) {
     node->blocked = true;
 }
 
-bool Trie::parse_domain(const std::string &domain_name, std::vector<std::string> &domain_subs) const {
+bool Trie::parse_domain(const std::string &domain_name, std::vector<std::string> &domain_subs) {
     std::stringstream stream(domain_name);
     std::string sub;
 

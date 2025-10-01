@@ -26,8 +26,8 @@ private:
 public:
     Trie(const std::string &filename);
     ~Trie();
-    bool parse_domain(const std::string &domain_name, std::vector<std::string> &domain_subs) const;
     bool is_blocked(const std::string &domain_name) const;
+    static bool parse_domain(const std::string &domain_name, std::vector<std::string> &domain_subs);
 
 private:
     void add_domain(const std::string &domain_name);

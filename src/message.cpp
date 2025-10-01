@@ -8,6 +8,32 @@
 #include "message.hpp"
 #include "../include/logger.hpp"
 
+std::vector<char> Message::create_buffer() {
+    std::vector<char> buffer(HEADER_SIZE, 0);
+
+    Logger::debug("ID: " + std::to_string(m_header.id));
+    std::memcpy(buffer.data(), &m_header, sizeof(Header));
+
+    return buffer;
+}
+
+void Message::parse() {
+    if (is_valid()) {
+        Logger::warning("Received message is not valid dns query");
+        return;
+    }
+    
+    if (m_header.qdcount < 1) {
+        Logger::warning("Invalid number of entries in m_question section");
+        return;
+    }
+    
+    if (m_header.qdcount > 1) {
+        Logger::warning("Multiple entries in m_question section not supported");
+        return;
+    }
+}
+
 Message::message_type Message::get_type(const uint8_t *buffer) {
     uint16_t flags = ntohs(*(uint16_t*)(buffer + 2));
     int qr = (flags & 0x8000) >> 15;
