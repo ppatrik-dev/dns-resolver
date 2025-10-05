@@ -16,7 +16,7 @@ public:
 
 public:
     inline static void debug(const std::string &msg) {
-        if (debug_enabled) std::cerr << "[DEBUG] " << msg << std::endl;
+        if (debug_enabled) std::cout << "[DEBUG] " << msg << std::endl;
     }
 
     inline static void warning(const std::string &msg) {

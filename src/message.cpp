@@ -18,7 +18,7 @@ std::vector<char> Message::create_buffer() {
 }
 
 void Message::parse() {
-    if (is_valid()) {
+    if (!is_valid()) {
         Logger::warning("Received message is not valid dns query");
         return;
     }
@@ -68,4 +68,5 @@ void Message::print() {
     Logger::debug("ANCOUNT: " + to_string(m_header.ancount()));
     Logger::debug("NSCOUNT: " + to_string(m_header.nscount()));
     Logger::debug("ARCOUNT: " + to_string(m_header.arcount()));
+    Logger::debug("--- Header End ---");
 }
