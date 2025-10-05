@@ -11,7 +11,7 @@
 std::vector<char> Message::create_buffer() {
     std::vector<char> buffer(HEADER_SIZE, 0);
 
-    Logger::debug("ID: " + std::to_string(m_header.id));
+    Logger::debug("ID: " + std::to_string(m_header.id()));
     std::memcpy(buffer.data(), &m_header, sizeof(Header));
 
     return buffer;
@@ -23,12 +23,12 @@ void Message::parse() {
         return;
     }
     
-    if (m_header.qdcount < 1) {
+    if (m_header.qdcount() < 1) {
         Logger::warning("Invalid number of entries in m_question section");
         return;
     }
     
-    if (m_header.qdcount > 1) {
+    if (m_header.qdcount() > 1) {
         Logger::warning("Multiple entries in m_question section not supported");
         return;
     }
@@ -43,9 +43,9 @@ Message::message_type Message::get_type(const uint8_t *buffer) {
 
 bool Message::is_valid() const {
     return !(
-        m_header.flags.qr > 1 ||
-        m_header.flags.opcode > 5 ||
-        m_header.flags.rcode > 6
+        m_header.qr() > 1 ||
+        m_header.opcode() > 5 ||
+        m_header.rcode() > 6
     );
 }
 
@@ -53,19 +53,19 @@ void Message::print() {
     using namespace std;
 
     Logger::debug("--- Header Section ---");
-    Logger::debug("ID: " + to_string(m_header.id));
+    Logger::debug("ID: " + to_string(m_header.id()));
 
-    Logger::debug("QR:" + to_string(m_header.flags.qr));
-    Logger::debug("OPCODE: " + to_string(m_header.flags.opcode));
-    Logger::debug("AA: " + to_string(m_header.flags.aa));
-    Logger::debug("TC: " + to_string(m_header.flags.tc));
-    Logger::debug("RD: " + to_string(m_header.flags.rd));
-    Logger::debug("RA: " + to_string(m_header.flags.ra));
-    Logger::debug("Z: " + to_string(m_header.flags.z));
-    Logger::debug("RCODE: " + to_string(m_header.flags.rcode));
+    Logger::debug("QR:" + to_string(m_header.qr()));
+    Logger::debug("OPCODE: " + to_string(m_header.opcode()));
+    Logger::debug("AA: " + to_string(m_header.aa()));
+    Logger::debug("TC: " + to_string(m_header.tc()));
+    Logger::debug("RD: " + to_string(m_header.rd()));
+    Logger::debug("RA: " + to_string(m_header.ra()));
+    Logger::debug("Z: " + to_string(m_header.z()));
+    Logger::debug("RCODE: " + to_string(m_header.rcode()));
     
-    Logger::debug("QDCOUNT: " + to_string(m_header.qdcount));
-    Logger::debug("ANCOUNT: " + to_string(m_header.ancount));
-    Logger::debug("NSCOUNT: " + to_string(m_header.nscount));
-    Logger::debug("ARCOUNT: " + to_string(m_header.arcount));
+    Logger::debug("QDCOUNT: " + to_string(m_header.qdcount()));
+    Logger::debug("ANCOUNT: " + to_string(m_header.ancount()));
+    Logger::debug("NSCOUNT: " + to_string(m_header.nscount()));
+    Logger::debug("ARCOUNT: " + to_string(m_header.arcount()));
 }

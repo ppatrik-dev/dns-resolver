@@ -61,8 +61,8 @@ void Query::print() {
 
     Message::print();
 
-    Logger::debug("--- Question Section ---");
-    Logger::debug("QNAME: " + m_question.qname);
-    Logger::debug("QTYPE: " + to_string(m_question.qtype));
-    Logger::debug("QCLASS: " + to_string(m_question.qclass));
+//     Logger::debug("--- Question Section ---");
+//     Logger::debug("QNAME: " + m_question.qname);
+//     Logger::debug("QTYPE: " + to_string(m_question.qtype));
+//     Logger::debug("QCLASS: " + to_string(m_question.qclass));
 }

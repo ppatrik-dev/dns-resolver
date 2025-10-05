@@ -12,54 +12,92 @@
 #include <vector>
 #include <cstring>
 
+#define QR_MASK     0x8000
+#define OPCODE_MASK 0x7800
+#define AA_MASK     0x0400
+#define TC_MASK     0x2000
+#define RD_MASK     0x0100
+#define RA_MASK     0x0080
+#define Z_MASK      0x0040
+#define RCODE_MASK  0x000F
+
 class Message {
 private:
     struct Header {
-        uint16_t id;
-
-        struct Flags {
-            uint16_t qr     : 1;
-            uint16_t opcode : 4;
-            uint16_t aa     : 1;
-            uint16_t tc     : 1;
-            uint16_t rd     : 1;
-            uint16_t ra     : 1;
-            uint16_t z      : 1;
-            uint16_t rcode  : 4;
-        } flags;
-
-        uint16_t qdcount;
-        uint16_t ancount;
-        uint16_t nscount;
-        uint16_t arcount;
+        uint16_t id_;
+        uint16_t flags_;
+        uint16_t qdcount_;
+        uint16_t ancount_;
+        uint16_t nscount_;
+        uint16_t arcount_;
 
         Header(const uint8_t *buf) {
-            id = ntohs(*(uint16_t*)(buf));
+            id_ = ntohs(*(uint16_t*)(buf));
+            flags_ = ntohs(*(uint16_t*)(buf + 2));
+            qdcount_ = ntohs(*(uint16_t*)(buf + 4));
+            ancount_ = ntohs(*(uint16_t*)(buf + 6));
+            nscount_ = ntohs(*(uint16_t*)(buf + 8));
+            arcount_ = ntohs(*(uint16_t*)(buf + 10));
+        }
+        
+        Header(const Header &other) = default;
 
-            uint16_t flags_bytes = ntohs(*(uint16_t*)(buf + 2));
-            flags.qr             = (flags_bytes & 0x8000) >> 15;
-            flags.opcode         = (flags_bytes & 0x7800) >> 11;
-            flags.aa             = (flags_bytes & 0x0400) >> 10;
-            flags.tc             = (flags_bytes & 0x0200) >> 9;
-            flags.rd             = (flags_bytes & 0x0100) >> 8;
-            flags.ra             = (flags_bytes & 0x0080) >> 7;
-            flags.z              = (flags_bytes & 0x0070) >> 4;
-            flags.rcode          = (flags_bytes & 0x000F);
+        // Getters
+        uint16_t id() const { return id_; }
 
-            qdcount = ntohs(*(uint16_t*)(buf + 4));
-            ancount = ntohs(*(uint16_t*)(buf + 6));
-            nscount = ntohs(*(uint16_t*)(buf + 8));
-            arcount = ntohs(*(uint16_t*)(buf + 10));
+        uint16_t qr() const { return (flags_ & QR_MASK) >> 15; }
+        uint16_t opcode() const { return (flags_ & OPCODE_MASK >> 11); }
+        uint16_t aa() const { return (flags_ & AA_MASK) >> 10; }
+        uint16_t tc() const { return (flags_ & TC_MASK) >> 9; }
+        uint16_t rd() const { return (flags_ & RD_MASK) >> 8; }
+        uint16_t ra() const { return (flags_ & RA_MASK) >> 7; }
+        uint16_t z() const { return (flags_ & Z_MASK) >> 6; }
+        uint16_t rcode() const { return (flags_ & RCODE_MASK); }
+
+        uint16_t qdcount() const { return qdcount_; }
+        uint16_t ancount() const { return ancount_; }
+        uint16_t nscount() const { return nscount_; }
+        uint16_t arcount() const { return arcount_; }
+        
+        // Setters
+        void id(uint16_t val) { id_ = val; }
+
+        void qr(uint16_t val) {
+            flags_ = (flags_ & ~QR_MASK) | ((val & 1) << 15);
         }
 
-        Header(const Header &other) {
-            id = other.id;
-            flags = other.flags;
-            qdcount = other.qdcount;
-            ancount = other.ancount;
-            nscount = other.nscount;
-            arcount = other.arcount;
+        void opcode(uint16_t val) {
+            flags_ = (flags_ & ~OPCODE_MASK) | ((val & 0xF) << 11);
         }
+
+        void aa(uint16_t val) {
+            flags_ = (flags_ & ~AA_MASK) | ((val & 1) << 10);
+        }
+
+        void tc(uint16_t val) {
+            flags_ = (flags_ & ~TC_MASK) | ((val & 1) << 9);
+        }
+
+        void rd(uint16_t val) {
+            flags_ = (flags_ & ~RD_MASK) | ((val & 1) << 8);
+        }
+
+        void ra(uint16_t val) {
+            flags_ = (flags_ & ~RA_MASK) | ((val & 1) << 7);
+        }
+
+        void z(uint16_t val) {
+            flags_ = (flags_ & ~Z_MASK) | ((val & 1) << 6);
+        }
+
+        void rcode(uint16_t val) {
+            flags_ = (flags_ & ~RCODE_MASK) | (val & 0xF);
+        }
+
+        void qdcount(uint16_t val) { qdcount_ = val; }
+        void ancount(uint16_t val) { ancount_ = val; }
+        void nscount(uint16_t val) { nscount_ = val; }
+        void arcount(uint16_t val) { arcount_ = val; }
     };
 
 protected:
