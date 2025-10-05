@@ -36,7 +36,7 @@ void Message::parse() {
 
 Message::message_type Message::get_type(const uint8_t *buffer) {
     uint16_t flags = ntohs(*(uint16_t*)(buffer + 2));
-    int qr = (flags & 0x8000) >> 15;
+    int qr = (flags & QR_MASK) >> 15;
 
     return static_cast<message_type>(qr);
 }
