@@ -18,9 +18,11 @@ private:
     const Options m_opts;
     const Trie m_trie;
 
-    std::string m_dest_ip;
     struct sockaddr_in m_res_addr;
+    struct sockaddr_in m_dest_addr;
     
+    std::string m_dest_ip;
+
     uint16_t m_port;
     int m_sockfd;
     const int m_family;
@@ -31,11 +33,16 @@ private:
 public:
     Resolver(int argc, char **argv)
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())), 
-          m_res_addr{}, m_port(m_opts.get_port()), m_sockfd(-1), 
+          m_res_addr{}, m_dest_addr{}, m_port(m_opts.get_port()), m_sockfd(-1),
           m_family(AF_INET), m_sock_type(SOCK_DGRAM), 
           m_protocol(IPPROTO_UDP), m_interface(INADDR_ANY)
         {
             resolve_destination_address();
+            
+            m_dest_addr.sin_family = AF_INET;
+            m_dest_addr.sin_addr.s_addr = inet_addr(m_dest_ip.c_str());
+            m_dest_addr.sin_port = htons(53);
+            
             create_and_bind_socket();
         }
 
@@ -49,7 +56,7 @@ protected:
 
 public:
     void listen();
-    void send(Message *msg, sockaddr_in client_addr);
+    void send(Message *msg, sockaddr_in dest_addr);
 
     const Options& get_options() const {
         return m_opts;

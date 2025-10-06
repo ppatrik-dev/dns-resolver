@@ -17,7 +17,7 @@
 #include "../include/exceptions/network_exception.hpp"
 #include "../include/exceptions/option_exception.hpp"
 
-void Resolver::send(Message *msg, sockaddr_in client_addr) {
+void Resolver::send(Message *msg, sockaddr_in dest_addr) {
     if (auto response = dynamic_cast<Response*>(msg)) {
         response->print();
 
@@ -25,21 +25,36 @@ void Resolver::send(Message *msg, sockaddr_in client_addr) {
         char *buffer_data = buffer.data();
         size_t buffer_size = buffer.size();
 
-        Logger::debug("BUFFER SIZE: " + std::to_string(buffer_size));
-
         char packet_buffer[buffer_size]{0};
 
         std::memcpy(packet_buffer, buffer_data, buffer_size);
 
         ssize_t sent = sendto(m_sockfd, packet_buffer, buffer_size, 0, 
-            (sockaddr*)&client_addr, sizeof(client_addr));
+            (sockaddr*)&dest_addr, sizeof(dest_addr));
 
         if (sent < 0) {
             Logger::error(std::strerror(errno));
         }
 
     }
-    else if (auto query = dynamic_cast<Query*>(msg)) {}
+    else if (auto query = dynamic_cast<Query*>(msg)) {
+        query->print();
+
+        auto buffer = query->create_buffer();
+        char *buffer_data = buffer.data();
+        size_t buffer_size = buffer.size();
+
+        char packet_buffer[buffer_size]{0};
+
+        std::memcpy(packet_buffer, buffer_data, buffer_size);
+
+        ssize_t sent = sendto(m_sockfd, packet_buffer, buffer_size, 0, 
+            (sockaddr*)&dest_addr, sizeof(dest_addr));
+
+        if (sent < 0) {
+            Logger::error(std::strerror(errno));
+        }
+    }
 }
 
 void Resolver::listen() {
@@ -68,7 +83,7 @@ void Resolver::listen() {
             if (msg_type == Message::QUERY) {
                 auto query = new Query(packet_buffer, bytes_received);
                 query->parse();
-                // query->print();
+                query->print();
 
                 auto filtered = m_trie.is_blocked(query->get_domain_name());
                 if (filtered) {
@@ -81,8 +96,14 @@ void Resolver::listen() {
 
                     delete response;
                 }
+                else {
+                    send(query, m_dest_addr);
+                }
 
                 delete query;
+            }
+            else if (msg_type == Message::RESPONSE) {
+                Logger::debug("DNS Response received");
             }
         }
     }
