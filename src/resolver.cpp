@@ -19,14 +19,19 @@
 
 void Resolver::send(Message *msg, sockaddr_in client_addr) {
     if (auto response = dynamic_cast<Response*>(msg)) {
-        // response->print();
+        response->print();
 
-        char buffer[Message::PACKET_SIZE]{};
-        auto data = response->create_buffer().data();
+        auto buffer = response->create_buffer();
+        char *buffer_data = buffer.data();
+        size_t buffer_size = buffer.size();
 
-        std::memcpy(buffer, data, sizeof(data));
+        Logger::debug("BUFFER SIZE: " + std::to_string(buffer_size));
 
-        ssize_t sent = sendto(m_sockfd, buffer, sizeof(buffer), 0, 
+        char packet_buffer[buffer_size]{0};
+
+        std::memcpy(packet_buffer, buffer_data, buffer_size);
+
+        ssize_t sent = sendto(m_sockfd, packet_buffer, buffer_size, 0, 
             (sockaddr*)&client_addr, sizeof(client_addr));
 
         if (sent < 0) {
@@ -39,7 +44,7 @@ void Resolver::send(Message *msg, sockaddr_in client_addr) {
 
 void Resolver::listen() {
     struct sockaddr_in client_addr{};
-    socklen_t sender_addr_len = sizeof(client_addr);
+    socklen_t client_addr_len = sizeof(client_addr);
 
     uint8_t packet_buffer[Message::PACKET_SIZE];
     int bytes_received;
@@ -47,7 +52,7 @@ void Resolver::listen() {
     while (true) {
         bytes_received = recvfrom(
             m_sockfd, packet_buffer, sizeof(packet_buffer)-1, 
-            0, (sockaddr*)&client_addr, &sender_addr_len
+            0, (sockaddr*)&client_addr, &client_addr_len
         );
 
         if (bytes_received < 0) {
@@ -63,11 +68,18 @@ void Resolver::listen() {
             if (msg_type == Message::QUERY) {
                 auto query = new Query(packet_buffer, bytes_received);
                 query->parse();
-                query->print();
+                // query->print();
 
                 auto filtered = m_trie.is_blocked(query->get_domain_name());
                 if (filtered) {
                     Logger::warning("Domain name specified in dns query filtered");
+
+                    auto response = new Response(*query);
+                    response->print();
+
+                    send(response, client_addr);
+
+                    delete response;
                 }
 
                 delete query;

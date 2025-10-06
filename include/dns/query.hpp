@@ -57,15 +57,21 @@ private:
 
 protected:
     std::string m_domain_name;
-
+    
     Question m_question;
+
+    // size_t m_question_size;
 
 public:
     Query(const uint8_t *buf, size_t buf_len): Message(buf, buf_len), 
-        m_question(buf, buf_len, m_domain_name) {}
+        m_question(buf, buf_len, m_domain_name) {
+            // m_question_size = m_question.qname_length_ + sizeof(uint16_t)*2;
+        }
 
     Query(const Query &other): Message(other),
-        m_question(other.m_question) {}
+        m_question(other.m_question) {
+            m_domain_name = other.m_domain_name;
+        }
         
     const std::string& get_domain_name() const {
         return m_domain_name;

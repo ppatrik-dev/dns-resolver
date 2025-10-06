@@ -7,6 +7,7 @@
 #include "../include/dns/response.hpp"
 
 Response::Response(const Query &query): Query(query), m_answer{} {
+    // NX_DOMAIN
     m_header.qr(1);
     m_header.rcode(3);
     m_header.ancount(0);

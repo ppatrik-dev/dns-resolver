@@ -11,8 +11,7 @@
 std::vector<char> Message::create_buffer() {
     std::vector<char> buffer(HEADER_SIZE, 0);
 
-    Logger::debug("ID: " + std::to_string(m_header.id()));
-    std::memcpy(buffer.data(), &m_header, sizeof(Header));
+    std::memcpy(buffer.data(), &m_header, HEADER_SIZE);
 
     return buffer;
 }

@@ -20,30 +20,24 @@ std::vector<char> Query::create_buffer() {
     pos += HEADER_SIZE;
 
     // QName
-    std::vector<std::string> labels;
-    Trie::parse_domain(m_domain_name, labels); 
-
-    for (const auto& label : labels) {
-        buffer[pos++] = label.size();
-        std::memcpy(buffer.data() + pos, label.data(), label.size());
-        pos += label.size();
-    }
-
-    buffer[pos++] = 0;
+    size_t qname_len = m_question.qname_length_;
+    std::memcpy(buffer.data() + pos, m_question.qname_, qname_len);
+    pos += qname_len;
 
     // QType
-    uint16_t qtype_net = htons(m_question.qtype());
-
-    std::memcpy(buffer.data() + pos, &qtype_net, sizeof(qtype_net));
-    pos += sizeof(qtype_net);
+    size_t qtype_len = sizeof(m_question.qtype_) ;
+    std::memcpy(buffer.data() + pos, &m_question.qtype_, qtype_len);
+    pos += qtype_len;
 
     // QClass
-    uint16_t qclass_net = htons(m_question.qclass());
+    size_t qclass_len = sizeof(m_question.qclass_);
+    std::memcpy(buffer.data() + pos, &m_question.qclass_, qclass_len);
+    pos += qclass_len;
 
-    std::memcpy(buffer.data() + pos, &qclass_net, sizeof(qclass_net));
-    pos += sizeof(qclass_net);
+    size_t question_len = qname_len + qtype_len + qclass_len;
+    Logger::debug("QUESTION SIZE: " + std::to_string(question_len));
 
-    Logger::debug("Packet size: " + std::to_string(pos));
+    buffer.resize(HEADER_SIZE + m_question.qname_length_ + sizeof(uint16_t)*2);
     return buffer;
 }
 
