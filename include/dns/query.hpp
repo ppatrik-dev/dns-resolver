@@ -11,58 +11,64 @@
 #include "message.hpp"
 
 class Query : public Message {
+public:
+    static constexpr int QNAME_SIZE{256};
 private:
     struct Question {
-        std::string qname;
-        uint16_t qtype;
-        uint16_t qclass;
+        uint8_t qname_[QNAME_SIZE];
+        size_t qname_length_;
+        uint16_t qtype_;
+        uint16_t qclass_;
 
-        Question(const uint8_t *buf, const uint8_t **end) {
-            const uint8_t *ptr = buf;
-            qname.clear();
+        Question(const uint8_t *buf, size_t buf_len, std::string &name) {
+            size_t pos = HEADER_SIZE;
+            name.clear();
 
-            while(*ptr != 0) {
-                uint8_t len = *ptr++;
+            while(buf[pos] != 0) {
+                uint8_t len = buf[pos++];
 
-                if (!qname.empty()) {
-                    qname.push_back('.');
+                if (!name.empty()) {
+                    name.push_back('.');
                 }
 
-                qname.append((const char*)ptr, len);
-                ptr += len;
+                name.append((const char*)(buf + pos), len);
+                pos += len;
             }
+            pos++;
+            
+            qname_length_ = pos - HEADER_SIZE;
+            std::memcpy(&qname_, buf + HEADER_SIZE, qname_length_);
 
-            ptr++;
+            std::memcpy(&qtype_, buf + pos, 2);
+            pos += 2;
 
-            qtype = ntohs(*((uint16_t*)ptr));
-            ptr += 2;
-
-            qclass = ntohs(*((uint16_t*)ptr));
-            ptr += 2;
-
-            *end = ptr;
+            std::memcpy(&qclass_, buf + pos, 2);
+            pos += 2;
         }
 
-        Question(const Question &other) {
-            qname = other.qname;
-            qtype = other.qtype;
-            qclass = other.qclass;
-        }
+        Question(const Question &other) = default;
+
+        uint16_t qtype() const { return ntohs(qtype_); }
+        uint16_t qclass() const { return ntohs(qclass_); }
+
+        void qtype(uint16_t val) { qtype_ = htons(val); }
+        void qclass(uint16_t val) { qclass_ = htons(val); }
     };
 
 protected:
+    std::string m_domain_name;
+
     Question m_question;
-    const uint8_t *m_ptr;
 
 public:
-    Query(const uint8_t *buffer): Message(buffer), 
-        m_question(buffer + sizeof(m_header), &m_ptr) {}
+    Query(const uint8_t *buf, size_t buf_len): Message(buf, buf_len), 
+        m_question(buf, buf_len, m_domain_name) {}
 
     Query(const Query &other): Message(other),
-        m_question(other.m_question) {m_ptr = other.m_ptr;}
+        m_question(other.m_question) {}
         
     const std::string& get_domain_name() const {
-        return m_question.qname;
+        return m_domain_name;
     }
 
     Question get_question() const {

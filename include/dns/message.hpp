@@ -122,7 +122,7 @@ public:
     };
 
 public:
-    Message(const uint8_t *buffer): m_header(buffer) {}
+    Message(const uint8_t *buf, size_t buf_len): m_header(buf) {}
     Message(const Message &other): m_header(other.m_header) {}
 
     virtual ~Message() = default;

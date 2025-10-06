@@ -21,7 +21,7 @@ std::vector<char> Query::create_buffer() {
 
     // QName
     std::vector<std::string> labels;
-    Trie::parse_domain(m_question.qname, labels); 
+    Trie::parse_domain(m_domain_name, labels); 
 
     for (const auto& label : labels) {
         buffer[pos++] = label.size();
@@ -32,13 +32,13 @@ std::vector<char> Query::create_buffer() {
     buffer[pos++] = 0;
 
     // QType
-    uint16_t qtype_net = htons(m_question.qtype);
+    uint16_t qtype_net = htons(m_question.qtype());
 
     std::memcpy(buffer.data() + pos, &qtype_net, sizeof(qtype_net));
     pos += sizeof(qtype_net);
 
     // QClass
-    uint16_t qclass_net = htons(m_question.qclass);
+    uint16_t qclass_net = htons(m_question.qclass());
 
     std::memcpy(buffer.data() + pos, &qclass_net, sizeof(qclass_net));
     pos += sizeof(qclass_net);
@@ -50,7 +50,7 @@ std::vector<char> Query::create_buffer() {
 void Query::parse() {
     Message::parse();
 
-    if (m_question.qtype != 1) {
+    if (m_question.qtype() != 1) {
         Logger::warning("Received dns query must contain record type A");
         return;
     }
@@ -61,8 +61,8 @@ void Query::print() {
 
     Message::print();
 
-//     Logger::debug("--- Question Section ---");
-//     Logger::debug("QNAME: " + m_question.qname);
-//     Logger::debug("QTYPE: " + to_string(m_question.qtype));
-//     Logger::debug("QCLASS: " + to_string(m_question.qclass));
+    Logger::debug("--- Question Section ---");
+    Logger::debug("QNAME: " + m_domain_name);
+    Logger::debug("QTYPE: " + to_string(m_question.qtype()));
+    Logger::debug("QCLASS: " + to_string(m_question.qclass()));
 }

@@ -61,20 +61,14 @@ void Resolver::listen() {
             auto msg_type = Message::get_type(packet_buffer);
             
             if (msg_type == Message::QUERY) {
-                auto query = new Query(packet_buffer);
+                auto query = new Query(packet_buffer, bytes_received);
                 query->parse();
                 query->print();
 
-                // auto filtered = m_trie.is_blocked(query->get_domain_name());
-                // if (filtered) {
-                //     Logger::warning("Domain name specified in dns query filtered");
-
-                //     auto response = new Response(*query);
-                    
-                //     send(response, client_addr);
-
-                //     delete response;
-                // }
+                auto filtered = m_trie.is_blocked(query->get_domain_name());
+                if (filtered) {
+                    Logger::warning("Domain name specified in dns query filtered");
+                }
 
                 delete query;
             }
