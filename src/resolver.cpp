@@ -18,42 +18,21 @@
 #include "../include/exceptions/option_exception.hpp"
 
 void Resolver::send(Message *msg, sockaddr_in dest_addr) {
-    if (auto response = dynamic_cast<Response*>(msg)) {
-        response->print();
+    msg->print();
 
-        auto buffer = response->create_buffer();
-        uint8_t *buffer_data = buffer.data();
-        size_t buffer_size = buffer.size();
+    auto buffer = msg->create_buffer();
+    uint8_t *buffer_data = buffer.data();
+    size_t buffer_size = buffer.size();
 
-        uint8_t packet_buffer[buffer_size]{0};
+    uint8_t packet_buffer[buffer_size]{0};
 
-        std::memcpy(packet_buffer, buffer_data, buffer_size);
+    std::memcpy(packet_buffer, buffer_data, buffer_size);
 
-        ssize_t sent = sendto(m_sockfd, packet_buffer, buffer_size, 0, 
-            (sockaddr*)&dest_addr, sizeof(dest_addr));
+    ssize_t sent = sendto(m_sockfd, packet_buffer, buffer_size, 0, 
+        (sockaddr*)&dest_addr, sizeof(dest_addr));
 
-        if (sent < 0) {
-            Logger::error(std::strerror(errno));
-        }
-
-    }
-    else if (auto query = dynamic_cast<Query*>(msg)) {
-        query->print();
-
-        auto buffer = query->create_buffer();
-        uint8_t *buffer_data = buffer.data();
-        size_t buffer_size = buffer.size();
-
-        uint8_t packet_buffer[buffer_size]{0};
-
-        std::memcpy(packet_buffer, buffer_data, buffer_size);
-
-        ssize_t sent = sendto(m_sockfd, packet_buffer, buffer_size, 0, 
-            (sockaddr*)&dest_addr, sizeof(dest_addr));
-
-        if (sent < 0) {
-            Logger::error(std::strerror(errno));
-        }
+    if (sent < 0) {
+        Logger::error(std::strerror(errno));
     }
 }
 
