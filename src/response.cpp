@@ -32,14 +32,12 @@ std::vector<uint8_t> Response::create_buffer() {
     // Header + Question
     auto header_question_buffer = Query::create_buffer();
     size_t header_question_size = HEADER_SIZE + m_question_size;
-    Logger::debug("QUESTION SIZE: " + std::to_string(m_question_size));
     std::memcpy(buffer.data(), header_question_buffer.data(), header_question_size);
 
     if (m_answer_buffer) {
         std::memcpy(buffer.data() + header_question_size, m_answer_buffer, m_answer_size);
     }
 
-    Logger::debug("ANSWER SIZE: " + std::to_string(m_answer_size));
     buffer.resize(header_question_size + m_answer_size);
 
     return buffer;

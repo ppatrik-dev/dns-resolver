@@ -36,7 +36,6 @@ std::vector<uint8_t> Query::create_buffer() {
 
     size_t question_len = qname_len + qtype_len + qclass_len;
 
-    Logger::debug("BUFFER SIZE: " + std::to_string(HEADER_SIZE + m_question_size));
     buffer.resize(HEADER_SIZE + m_question_size);
 
     return buffer;

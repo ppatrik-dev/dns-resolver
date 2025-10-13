@@ -4,6 +4,8 @@
  * @brief Resolver class source file
  */
 
+#include <csignal>  
+#include <atomic>
 #include <iostream>
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -16,6 +18,12 @@
 #include "../include/dns/response.hpp"
 #include "../include/exceptions/network_exception.hpp"
 #include "../include/exceptions/option_exception.hpp"
+
+std::atomic<bool> g_terminate(false);
+
+void sigint_handler(int signum) {
+    g_terminate = true;
+}
 
 void Resolver::send(Message *msg, sockaddr_in dest_addr) {
     msg->print();
@@ -37,13 +45,19 @@ void Resolver::send(Message *msg, sockaddr_in dest_addr) {
 }
 
 void Resolver::listen() {
+    struct sigaction sa;
+    sa.sa_handler = sigint_handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(SIGINT, &sa, nullptr);
+    
     struct sockaddr_in client_addr{};
     socklen_t client_addr_len = sizeof(client_addr);
-
+    
     uint8_t packet_buffer[Message::PACKET_SIZE];
     int bytes_received;
     
-    while (true) {
+    while (!g_terminate) {
         bytes_received = recvfrom(
             m_sockfd, packet_buffer, sizeof(packet_buffer)-1, 
             0, (sockaddr*)&client_addr, &client_addr_len
@@ -76,19 +90,16 @@ void Resolver::listen() {
                     delete response;
                 }
                 else {
-                    m_queries.push_back(std::make_pair(query, client_addr));
+                    m_queries.push_back(std::make_pair(query->get_header().id(), client_addr));
 
                     send(query, m_dest_addr);
                 }
+                
+                delete query;
             }
             else if (msg_type == Message::RESPONSE) {
-                Logger::debug("DNS Response received");
-
                 auto response = new Response(packet_buffer, bytes_received);
-
                 sockaddr_in target_addr;
-
-                Logger::debug("SEARCH ID: " + std::to_string(response->get_header().id()));
 
                 if (search_query(response->get_header().id(), &target_addr)) {
                     send(response, target_addr);
@@ -96,14 +107,18 @@ void Resolver::listen() {
                 else {
                     Logger::warning("Query for received response not found");
                 }
+
+                delete response;
             }
         }
     }
+
+    Logger::debug("Resolver stopping to listening");
 }
 
 bool Resolver::search_query(const uint16_t id, sockaddr_in *addr) {
     for (auto it = m_queries.begin(); it != m_queries.end(); ++it) {
-        if (it->first->get_header().id() == id) {
+        if (it->first == id) {
             *addr = it->second;
 
             m_queries.erase(it);

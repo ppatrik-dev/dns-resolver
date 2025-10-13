@@ -30,7 +30,7 @@ private:
     const int m_protocol;
     const int m_interface;
 
-    std::vector<std::pair<Message*, sockaddr_in>> m_queries;
+    std::vector<std::pair<uint16_t, sockaddr_in>> m_queries;
     
 public:
     Resolver(int argc, char **argv)
@@ -61,14 +61,6 @@ public:
     void send(Message *msg, sockaddr_in dest_addr);
 
     bool search_query(const uint16_t id, sockaddr_in *addr);
-
-    const Options& get_options() const {
-        return m_opts;
-    }
-
-    const Trie& get_trie() const {
-        return m_trie;
-    }
 };
 
 #endif

@@ -12,6 +12,8 @@
 #include "../include/exceptions/domain_exception.hpp"
 #include "../include/exceptions/option_exception.hpp"
 
+static int g_node_counter = 0;
+
 std::regex Trie::domain_regex{
     "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$"
 };
@@ -36,7 +38,8 @@ Trie::Trie(const std::string &filename): m_root(new Node) {
         }
     }
 
-    // print_tree(m_root, 0);
+    print_tree(m_root, 0);
+    Logger::debug("Trie node count: " + std::to_string(g_node_counter));
     file.close();
 }
 
@@ -118,6 +121,7 @@ void Trie::clear_domain(Node *node) {
 }
 
 void Trie::print_tree(Node* node, int level) const {
+    g_node_counter++;
     if (!Logger::debug_enabled) return;
 
     for (const auto& pair : node->children) {

@@ -8,6 +8,7 @@
 #define RESPONSE_HPP
 
 #include "query.hpp"
+#include "logger.hpp"
 
 class Response : public Query {
 private:
@@ -20,6 +21,10 @@ public:
     // Response(const Response &other) = default;
 
     Response(const Query &query);
+
+    virtual ~Response() {
+        if (m_answer_buffer) delete[] m_answer_buffer;
+    }
 
     virtual std::vector<uint8_t> create_buffer() override;
 
