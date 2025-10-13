@@ -76,7 +76,7 @@ public:
         return m_domain_name;
     }
 
-    Question get_question() const {
+    Question &get_question() {
         return m_question;
     }
 

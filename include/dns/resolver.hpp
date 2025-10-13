@@ -30,14 +30,16 @@ private:
     const int m_protocol;
     const int m_interface;
 
-    std::vector<std::pair<uint16_t, sockaddr_in>> m_queries;
+    uint16_t m_id_counter;
+    std::unordered_map<uint16_t, std::pair<uint16_t, sockaddr_in>> m_queries_map;
     
 public:
     Resolver(int argc, char **argv)
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())), 
           m_res_addr{}, m_dest_addr{}, m_port(m_opts.get_port()), m_sockfd(-1),
           m_family(AF_INET), m_sock_type(SOCK_DGRAM), 
-          m_protocol(IPPROTO_UDP), m_interface(INADDR_ANY)
+          m_protocol(IPPROTO_UDP), m_interface(INADDR_ANY),
+          m_id_counter(0)
         {
             resolve_destination_address();
             
@@ -58,9 +60,7 @@ protected:
 
 public:
     void listen();
-    void send(Message *msg, sockaddr_in dest_addr);
-
-    bool search_query(const uint16_t id, sockaddr_in *addr);
+    bool send(Message *msg, sockaddr_in dest_addr);
 };
 
 #endif

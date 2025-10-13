@@ -25,7 +25,7 @@ void sigint_handler(int signum) {
     g_terminate = true;
 }
 
-void Resolver::send(Message *msg, sockaddr_in dest_addr) {
+bool Resolver::send(Message *msg, sockaddr_in dest_addr) {
     msg->print();
 
     auto buffer = msg->create_buffer();
@@ -41,7 +41,10 @@ void Resolver::send(Message *msg, sockaddr_in dest_addr) {
 
     if (sent < 0) {
         Logger::error(std::strerror(errno));
+        return false;
     }
+
+    return true;
 }
 
 void Resolver::listen() {
@@ -90,18 +93,30 @@ void Resolver::listen() {
                     delete response;
                 }
                 else {
-                    m_queries.push_back(std::make_pair(query->get_header().id(), client_addr));
+                    uint16_t query_id = query->get_header().id();
+                    query->get_header().id(m_id_counter);
 
-                    send(query, m_dest_addr);
+                    if (send(query, m_dest_addr)) {
+                        m_queries_map.insert({m_id_counter, 
+                            std::make_pair(query_id, client_addr)}
+                        );
+                    }
+
+                    m_id_counter++;
                 }
                 
                 delete query;
             }
             else if (msg_type == Message::RESPONSE) {
                 auto response = new Response(packet_buffer, bytes_received);
-                sockaddr_in target_addr;
+                uint16_t resp_id = response->get_header().id();
+                auto iter = m_queries_map.find(resp_id);
 
-                if (search_query(response->get_header().id(), &target_addr)) {
+                if (iter != m_queries_map.end()) {
+                    auto [query_id, target_addr] = iter->second;
+
+                    response->get_header().id(query_id);
+
                     send(response, target_addr);
                 }
                 else {
@@ -113,21 +128,7 @@ void Resolver::listen() {
         }
     }
 
-    Logger::debug("Resolver stopping to listening");
-}
-
-bool Resolver::search_query(const uint16_t id, sockaddr_in *addr) {
-    for (auto it = m_queries.begin(); it != m_queries.end(); ++it) {
-        if (it->first == id) {
-            *addr = it->second;
-
-            m_queries.erase(it);
-
-            return true;
-        }
-    }
-
-    return false;
+    Logger::warning("Resolver stopping to listening");
 }
 
 void Resolver::create_and_bind_socket() {

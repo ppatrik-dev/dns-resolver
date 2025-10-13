@@ -128,7 +128,7 @@ public:
 
     virtual ~Message() = default;
 
-    Header get_header() const {
+    Header &get_header() {
         return m_header;
     }
 

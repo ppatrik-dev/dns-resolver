@@ -38,8 +38,8 @@ Trie::Trie(const std::string &filename): m_root(new Node) {
         }
     }
 
-    print_tree(m_root, 0);
-    Logger::debug("Trie node count: " + std::to_string(g_node_counter));
+    // print_tree(m_root, 0);
+    // Logger::debug("Trie node count: " + std::to_string(g_node_counter));
     file.close();
 }
 
