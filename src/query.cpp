@@ -10,8 +10,8 @@
 #include "../include/logger.hpp"
 #include "../include/exceptions/network_exception.hpp"
 
-std::vector<char> Query::create_buffer() {
-    std::vector<char> buffer(PACKET_SIZE, 0);
+std::vector<uint8_t> Query::create_buffer() {
+    std::vector<uint8_t> buffer(PACKET_SIZE, 0);
     size_t pos = 0;
     
     // Header
@@ -36,7 +36,9 @@ std::vector<char> Query::create_buffer() {
 
     size_t question_len = qname_len + qtype_len + qclass_len;
 
-    buffer.resize(HEADER_SIZE + m_question.qname_length_ + sizeof(uint16_t)*2);
+    Logger::debug("BUFFER SIZE: " + std::to_string(HEADER_SIZE + m_question_size));
+    buffer.resize(HEADER_SIZE + m_question_size);
+
     return buffer;
 }
 

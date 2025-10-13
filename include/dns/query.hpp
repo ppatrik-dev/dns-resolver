@@ -11,11 +11,9 @@
 #include "message.hpp"
 
 class Query : public Message {
-public:
-    static constexpr int QNAME_SIZE{256};
 private:
     struct Question {
-        uint8_t qname_[QNAME_SIZE];
+        uint8_t qname_[DOMAIN_SIZE]; 
         size_t qname_length_;
         uint16_t qtype_;
         uint16_t qclass_;
@@ -60,17 +58,18 @@ protected:
     
     Question m_question;
 
-    // size_t m_question_size;
+    size_t m_question_size;
 
 public:
     Query(const uint8_t *buf, size_t buf_len): Message(buf, buf_len), 
         m_question(buf, buf_len, m_domain_name) {
-            // m_question_size = m_question.qname_length_ + sizeof(uint16_t)*2;
+            m_question_size = m_question.qname_length_ + sizeof(uint16_t)*2;
         }
 
     Query(const Query &other): Message(other),
         m_question(other.m_question) {
             m_domain_name = other.m_domain_name;
+            m_question_size = other.m_question_size;
         }
         
     const std::string& get_domain_name() const {
@@ -84,7 +83,7 @@ public:
     void parse() override;
     void print() override;
 
-    virtual std::vector<char> create_buffer() override;
+    virtual std::vector<uint8_t> create_buffer() override;
 };
 
 #endif

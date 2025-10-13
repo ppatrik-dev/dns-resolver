@@ -11,39 +11,19 @@
 
 class Response : public Query {
 private:
-    struct Answer {
-        std::string name;
-        uint16_t type;
-        uint16_t class_;
-        uint32_t ttl;
-        uint16_t rdlength;
-        uint32_t rdata;
-
-        Answer() = default;
-
-        Answer(const Answer &other) {
-            name = other.name;
-            type = other.type;
-            class_ = other.class_;
-            ttl = other.ttl;
-            rdlength = other.rdlength;
-            rdata = other.rdata;
-        }
-    };
-
-protected:
-    Answer m_answer;
+    const size_t m_answer_offset;
+    const size_t m_answer_size;
+    uint8_t *m_answer_buffer;
 
 public:
-    // Response(const uint8_t *buffer): Query(buffer) {}
-    Response(const Response &other): Query(other), 
-        m_answer(other.m_answer) {}
+    Response(const uint8_t *buf, size_t buf_len);
+    // Response(const Response &other) = default;
 
     Response(const Query &query);
 
-    Answer get_answer() const {
-        return m_answer;
-    }
+    virtual std::vector<uint8_t> create_buffer() override;
+
+    virtual void print() override;
 };
 
 

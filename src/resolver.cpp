@@ -22,10 +22,10 @@ void Resolver::send(Message *msg, sockaddr_in dest_addr) {
         response->print();
 
         auto buffer = response->create_buffer();
-        char *buffer_data = buffer.data();
+        uint8_t *buffer_data = buffer.data();
         size_t buffer_size = buffer.size();
 
-        char packet_buffer[buffer_size]{0};
+        uint8_t packet_buffer[buffer_size]{0};
 
         std::memcpy(packet_buffer, buffer_data, buffer_size);
 
@@ -41,10 +41,10 @@ void Resolver::send(Message *msg, sockaddr_in dest_addr) {
         query->print();
 
         auto buffer = query->create_buffer();
-        char *buffer_data = buffer.data();
+        uint8_t *buffer_data = buffer.data();
         size_t buffer_size = buffer.size();
 
-        char packet_buffer[buffer_size]{0};
+        uint8_t packet_buffer[buffer_size]{0};
 
         std::memcpy(packet_buffer, buffer_data, buffer_size);
 
@@ -97,16 +97,43 @@ void Resolver::listen() {
                     delete response;
                 }
                 else {
+                    m_queries.push_back(std::make_pair(query, client_addr));
+
                     send(query, m_dest_addr);
                 }
-
-                delete query;
             }
             else if (msg_type == Message::RESPONSE) {
                 Logger::debug("DNS Response received");
+
+                auto response = new Response(packet_buffer, bytes_received);
+
+                sockaddr_in target_addr;
+
+                Logger::debug("SEARCH ID: " + std::to_string(response->get_header().id()));
+
+                if (search_query(response->get_header().id(), &target_addr)) {
+                    send(response, target_addr);
+                }
+                else {
+                    Logger::warning("Query for received response not found");
+                }
             }
         }
     }
+}
+
+bool Resolver::search_query(const uint16_t id, sockaddr_in *addr) {
+    for (auto it = m_queries.begin(); it != m_queries.end(); ++it) {
+        if (it->first->get_header().id() == id) {
+            *addr = it->second;
+
+            m_queries.erase(it);
+
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void Resolver::create_and_bind_socket() {

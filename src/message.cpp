@@ -8,8 +8,8 @@
 #include "message.hpp"
 #include "../include/logger.hpp"
 
-std::vector<char> Message::create_buffer() {
-    std::vector<char> buffer(HEADER_SIZE, 0);
+std::vector<uint8_t> Message::create_buffer() {
+    std::vector<uint8_t> buffer(HEADER_SIZE, 0);
 
     std::memcpy(buffer.data(), &m_header, HEADER_SIZE);
 
