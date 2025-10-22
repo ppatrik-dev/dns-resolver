@@ -16,7 +16,7 @@ void Options::parse(int argc, char **argv) {
 
     int opt = 0;
 
-    while ((opt = getopt(argc, argv, ":s:p:f:")) != -1) {
+    while ((opt = getopt(argc, argv, ":s:p:f:i:")) != -1) {
         switch(opt) {
             case TARGET_OPT:
                 check_option_value(optarg, opt);
@@ -31,6 +31,11 @@ void Options::parse(int argc, char **argv) {
             case FILE_OPT:
                 check_option_value(optarg, opt);
                 m_file = optarg;
+                break;
+            
+            case IP_OPT:
+                check_option_value(optarg, opt);
+                m_ip = parse_ip_version(optarg);
                 break;
 
             case ':':
@@ -74,7 +79,23 @@ uint16_t Options::parse_port_number(const std::string &port_str) const {
                 std::to_string(MIN_PORT) + "-" + std::to_string(MAX_PORT));
         }
 
-        return (uint16_t) port;
+        return static_cast<uint16_t>(port);
+    }
+    catch (const std::invalid_argument &e) {
+        throw OptionException("Invalid or missing port specified");
+    }
+}
+
+uint16_t Options::parse_ip_version(const std::string &ip_str) const {
+    try {
+        int ip = std::stoi(ip_str);
+
+        if (ip != IP_V4 && ip != IP_V6) {
+            throw OptionException("Not supported Internet Protocol" + std::to_string(ip) + ',' + "enter version " +
+                std::to_string(IP_V4) + " or " + std::to_string(IP_V6));
+        }
+
+        return static_cast<unsigned>(ip);
     }
     catch (const std::invalid_argument &e) {
         throw OptionException("Invalid or missing port specified");

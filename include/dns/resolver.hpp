@@ -17,36 +17,43 @@ class Resolver {
 private:
     const Options m_opts;
     const Trie m_trie;
-
-    struct sockaddr_in m_res_addr;
-    struct sockaddr_in m_dest_addr;
     
-    std::string m_dest_ip;
+    std::string m_server_ip;
+    uint16_t m_port;    
 
-    uint16_t m_port;
+    enum ip_version {
+        IPv4 = 4, IPv6 = 6
+    };
+
+    ip_version m_server_ip_version;
+    bool m_resolve_ipv6;
+
+    struct sockaddr_in6 m_res_addr;
+    struct sockaddr_storage m_server_addr;
+    socklen_t m_server_addr_len;
     int m_sockfd;
-    const int m_family;
-    const int m_sock_type;
-    const int m_protocol;
-    const int m_interface;
-
+    
     uint16_t m_id_counter;
-    std::unordered_map<uint16_t, std::pair<uint16_t, sockaddr_in>> m_queries_map;
+
+    struct QueryInfo {
+        uint16_t original_txid;
+        sockaddr_storage client_addr;
+        socklen_t addr_len;
+        time_t timestamp;
+        int retry_count;
+    };
+    std::unordered_map<uint16_t, QueryInfo> m_queries_map;
     
 public:
     Resolver(int argc, char **argv)
-        : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())), 
-          m_res_addr{}, m_dest_addr{}, m_port(m_opts.get_port()), m_sockfd(-1),
-          m_family(AF_INET), m_sock_type(SOCK_DGRAM), 
-          m_protocol(IPPROTO_UDP), m_interface(INADDR_ANY),
-          m_id_counter(0)
+        : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())),
+          m_port(m_opts.get_port()), m_server_ip_version(IPv4),
+          m_resolve_ipv6(m_opts.get_ip() == IP_V6),
+          m_res_addr{}, m_server_addr{},
+          m_sockfd(-1), m_id_counter(0)
         {
             resolve_destination_address();
-            
-            m_dest_addr.sin_family = AF_INET;
-            m_dest_addr.sin_addr.s_addr = inet_addr(m_dest_ip.c_str());
-            m_dest_addr.sin_port = htons(53);
-            
+            create_server_addr();
             create_and_bind_socket();
         }
 
@@ -56,11 +63,12 @@ public:
 
 protected:
     void resolve_destination_address();
+    void create_server_addr();
     void create_and_bind_socket();
 
 public:
     void listen();
-    bool send(Message *msg, sockaddr_in dest_addr);
+    bool send(Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len);
 };
 
 #endif
