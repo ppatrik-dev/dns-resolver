@@ -7,6 +7,7 @@
 #ifndef RESPONSE_HPP
 #define RESPONSE_HPP
 
+#include "../include/dns/resolver.hpp"
 #include "query.hpp"
 #include "logger.hpp"
 
@@ -20,7 +21,7 @@ public:
     Response(const uint8_t *buf, size_t buf_len);
     // Response(const Response &other) = default;
 
-    Response(const Query &query);
+    Response(const Query &query, Message::rcode_type rcode);
 
     virtual ~Response() {
         if (m_answer_buffer) delete[] m_answer_buffer;

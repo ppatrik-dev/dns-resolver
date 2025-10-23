@@ -78,14 +78,10 @@ void Resolver::listen() {
             
             if (msg_type == Message::QUERY) {
                 auto query = new Query(packet_buffer, bytes_received);
-                query->parse();
-                query->print();
+                auto rcode = query->parse();
 
-                auto filtered = m_trie.is_blocked(query->get_domain_name());
-                if (filtered) {
-                    Logger::warning("Domain name specified in dns query filtered");
-
-                    auto response = new Response(*query);
+                if (rcode != Message::NOERROR) {
+                    auto response = new Response(*query, rcode);
                     response->print();
 
                     send(response, client_addr, client_addr_len);
@@ -93,22 +89,37 @@ void Resolver::listen() {
                     delete response;
                 }
                 else {
-                    uint16_t query_id = query->get_header().id();
-                    query->get_header().id(m_id_counter);
+                    query->print();
 
-                    QueryInfo info = {
-                        .original_txid = query_id,
-                        .client_addr = client_addr,
-                        .addr_len = client_addr_len,
-                        .timestamp = 0,
-                        .retry_count = 0,
-                    };
+                    auto filtered = m_trie.is_blocked(query->get_domain_name());
+                    if (filtered) {
+                        Logger::warning("Domain name specified in dns query filtered");
 
-                    if (send(query, m_server_addr, m_server_addr_len)) {
-                        m_queries_map.insert({m_id_counter, info});
+                        auto response = new Response(*query, Message::NXDOMAIN);
+                        response->print();
+
+                        send(response, client_addr, client_addr_len);
+
+                        delete response;
                     }
+                    else {
+                        uint16_t query_id = query->get_header().id();
+                        query->get_header().id(m_id_counter);
 
-                    m_id_counter++;
+                        QueryInfo info = {
+                            .original_txid = query_id,
+                            .client_addr = client_addr,
+                            .addr_len = client_addr_len,
+                            .timestamp = 0,
+                            .retry_count = 0,
+                        };
+
+                        if (send(query, m_server_addr, m_server_addr_len)) {
+                            m_queries_map.insert({m_id_counter, info});
+                        }
+
+                        m_id_counter++;
+                    }
                 }
                 
                 delete query;

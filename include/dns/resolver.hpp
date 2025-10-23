@@ -43,6 +43,8 @@ private:
         int retry_count;
     };
     std::unordered_map<uint16_t, QueryInfo> m_queries_map;
+
+public:
     
 public:
     Resolver(int argc, char **argv)

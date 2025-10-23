@@ -80,7 +80,7 @@ public:
         return m_question;
     }
 
-    void parse() override;
+    Message::rcode_type parse() override;
     void print() override;
 
     virtual std::vector<uint8_t> create_buffer() override;

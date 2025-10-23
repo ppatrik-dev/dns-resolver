@@ -16,21 +16,23 @@ std::vector<uint8_t> Message::create_buffer() {
     return buffer;
 }
 
-void Message::parse() {
+Message::rcode_type Message::parse() {
     if (!is_valid()) {
         Logger::warning("Received message is not valid dns query");
-        return;
+        return Message::FORMERR;
     }
     
     if (m_header.qdcount() < 1) {
         Logger::warning("Invalid number of entries in m_question section");
-        return;
+        return Message::FORMERR;
     }
     
     if (m_header.qdcount() > 1) {
         Logger::warning("Multiple entries in m_question section not supported");
-        return;
+        return Message::NOTIMP;
     }
+
+    return Message::NOERROR;
 }
 
 Message::message_type Message::get_type(const uint8_t *buffer) {

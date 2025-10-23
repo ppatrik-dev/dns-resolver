@@ -122,6 +122,19 @@ public:
         QUERY, RESPONSE
     };
 
+    enum rcode_type {
+        NOERROR, 	//DNS Query completed successfully
+        FORMERR, 	// DNS Query Format Error
+        SERVFAIL, 	// Server failed to complete the DNS request
+        NXDOMAIN, 	// Domain name does not exist
+        NOTIMP, 	// Function not implemented
+        REFUSED, 	// The server refused to answer for the query
+        YXDOMAIN, 	// Name that should not exist, does exist
+        XRRSET, 	// RRset that should not exist, does exist
+        NOTAUTH, 	// Server not authoritative for the zone
+        NOTZONE     // Name not in zone
+    };
+
 public:
     Message(const uint8_t *buf, size_t buf_len): m_header(buf) {}
     Message(const Message &other): m_header(other.m_header) {}
@@ -136,7 +149,7 @@ public:
     bool is_valid() const;
 
     virtual void print();
-    virtual void parse();
+    virtual Message::rcode_type parse();
 
     virtual std::vector<uint8_t> create_buffer();
 };

@@ -41,13 +41,17 @@ std::vector<uint8_t> Query::create_buffer() {
     return buffer;
 }
 
-void Query::parse() {
-    Message::parse();
+Message::rcode_type Query::parse() {
+    auto rcode = Message::parse();
+
+    if (rcode != Message::NOERROR) return rcode;
 
     if (m_question.qtype() != 1) {
         Logger::warning("Received dns query must contain record type A");
-        return;
+        return Message::NOTIMP;
     }
+
+    return Message::NOERROR;
 }
 
 void Query::print() {
