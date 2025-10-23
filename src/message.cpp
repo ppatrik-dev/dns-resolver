@@ -8,7 +8,7 @@
 #include "message.hpp"
 #include "../include/logger.hpp"
 
-std::vector<uint8_t> Message::create_buffer() {
+std::vector<uint8_t> Message::create_buffer() const {
     std::vector<uint8_t> buffer(HEADER_SIZE, 0);
 
     std::memcpy(buffer.data(), &m_header, HEADER_SIZE);
@@ -16,7 +16,7 @@ std::vector<uint8_t> Message::create_buffer() {
     return buffer;
 }
 
-Message::rcode_type Message::parse() {
+Message::rcode_type Message::parse() const {
     if (!is_valid()) {
         Logger::warning("Received message is not valid dns query");
         return Message::FORMERR;
@@ -50,7 +50,7 @@ bool Message::is_valid() const {
     );
 }
 
-void Message::print() {
+void Message::print() const {
     using namespace std;
 
     Logger::debug("--- Header Section ---");

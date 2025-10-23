@@ -16,16 +16,15 @@ class Trie {
 private:
     struct Node {
         bool blocked = false;
-        std::unordered_map<std::string, Node*> children;
+        std::unordered_map<std::string, std::unique_ptr<Node>> children;
     };
 
-    Node* const m_root;
+    std::unique_ptr<Node> m_root;
     unsigned long m_line_counter = 0;
     static std::regex domain_regex;
 
 public:
     Trie(const std::string &filename);
-    ~Trie();
     bool is_blocked(const std::string &domain_name) const;
     static bool parse_domain(const std::string &domain_name, std::vector<std::string> &domain_subs);
 

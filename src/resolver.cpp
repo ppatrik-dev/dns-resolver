@@ -74,57 +74,58 @@ void Resolver::read_and_process() {
         auto msg_type = Message::get_type(packet_buffer);
         
         if (msg_type == Message::QUERY) {
-            auto query = new Query(packet_buffer, bytes_received);
+            auto query = std::make_unique<Query>(
+                Query(packet_buffer, bytes_received)
+            );
+
             auto rcode = query->parse();
 
             if (rcode != Message::NOERROR) {
-                auto response = new Response(*query, rcode);
-                response->print();
+                auto response = std::make_unique<Response>(
+                    Response(*query, rcode)
+                );
 
-                send(response, client_addr, client_addr_len);
-
-                delete response;
+                send(response.get(), client_addr, client_addr_len);
             }
             else {
-                query->print();
-
                 auto filtered = m_trie.is_blocked(query->get_domain_name());
+
                 if (filtered) {
                     Logger::warning("Domain name specified in dns query filtered");
 
-                    auto response = new Response(*query, Message::NXDOMAIN);
-                    response->print();
+                    auto response = std::make_unique<Response>(
+                        Response(*query, Message::NXDOMAIN)
+                    );
 
-                    send(response, client_addr, client_addr_len);
-
-                    delete response;
+                    send(response.get(), client_addr, client_addr_len);
                 }
                 else {
                     uint16_t query_id = query->get_header().id();
                     query->get_header().id(m_id_counter);
 
-                    QueryInfo query_info = {
-                        .orig_txid = query_id,
-                        .client_addr = client_addr,
-                        .addr_len = client_addr_len,
-                        .buffer_ptr = nullptr,
-                        .buffer_len = 0,
-                        .timestamp = std::chrono::steady_clock::now(),
-                        .retry_count = 0,
-                    };
-
-                    if (send(query, m_server_addr, m_server_addr_len, query_info)) {
-                        m_queries_map.insert({m_id_counter, std::move(query_info)});
+                    if (send(query.get(), m_server_addr, m_server_addr_len)) {
+                        m_queries_map.emplace(
+                            m_id_counter, 
+                            QueryInfo {
+                                .orig_txid = query_id,
+                                .client_addr = client_addr,
+                                .addr_len = client_addr_len,
+                                .query_ptr = std::move(query),
+                                .timestamp = std::chrono::steady_clock::now(),
+                                .retry_count = 0
+                            }
+                        );
                     }
 
                     m_id_counter++;
                 }
             }
-            
-            delete query;
         }
         else if (msg_type == Message::RESPONSE) {
-            auto response = new Response(packet_buffer, bytes_received);
+            auto response = std::make_unique<Response>(
+                Response(packet_buffer, bytes_received)
+            );
+
             uint16_t resp_id = response->get_header().id();
             auto iter = m_queries_map.find(resp_id);
 
@@ -133,15 +134,13 @@ void Resolver::read_and_process() {
 
                 response->get_header().id(query_info.orig_txid);
 
-                send(response, query_info.client_addr, query_info.addr_len);
+                send(response.get(), query_info.client_addr, query_info.addr_len);
 
                 m_queries_map.erase(iter->first);
             }
             else {
                 Logger::warning("Query for received response not found");
             }
-
-            delete response;
         }
     }
 }
@@ -157,14 +156,26 @@ void Resolver::check_pending_queries() {
 
         if (elapsed_ms > milliseconds(TIMEOUT_MS)) {
             if (query_info.retry_count < RETRY_COUNT) {
-                retransmit(query_info);
+                send(query_info.query_ptr.get(), 
+                     query_info.client_addr, query_info.addr_len);
                 
                 query_info.retry_count++;
                 query_info.timestamp = now;
-
+                
                 ++it;
             }
             else {
+                Logger::warning("Specified server is not responding to the request with id " + 
+                                std::to_string(query_info.orig_txid));
+
+                auto response = std::make_unique<Response>(
+                    *query_info.query_ptr, Message::SERVFAIL
+                );
+
+                response->get_header().id(query_info.orig_txid);
+
+                send(response.get(), query_info.client_addr, query_info.addr_len);
+
                 it = m_queries_map.erase(it);
             }
         }
@@ -174,18 +185,7 @@ void Resolver::check_pending_queries() {
     }
 }
 
-void Resolver::retransmit(QueryInfo &query_info) {
-    ssize_t sent = sendto(
-        m_sockfd, query_info.buffer_ptr.get(), query_info.buffer_len, 0, 
-        (sockaddr*)&query_info.client_addr, query_info.addr_len
-    );
-
-    if (sent < 0) {
-        Logger::error(std::strerror(errno));
-    }
-}
-
-bool Resolver::send(Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) {
+bool Resolver::send(const Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) const {
     msg->print();
 
     auto buffer = msg->create_buffer();
@@ -199,30 +199,6 @@ bool Resolver::send(Message *msg, sockaddr_storage dest_addr, socklen_t dest_add
     ssize_t sent = sendto(m_sockfd, packet_buffer, buffer_size, 0, 
         (sockaddr*)&dest_addr, dest_addr_len);
 
-    if (sent < 0) {
-        Logger::error(std::strerror(errno));
-        return false;
-    }
-
-    return true;
-}
-
-bool Resolver::send(Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len, 
-                    QueryInfo &query_info) {
-    msg->print();
-
-    auto buffer = msg->create_buffer();
-    uint8_t *buffer_data = buffer.data();
-    size_t buffer_size = buffer.size();
-
-    query_info.buffer_ptr = std::make_unique<uint8_t[]>(buffer_size);
-    query_info.buffer_len = buffer_size;
-    
-    std::memcpy(query_info.buffer_ptr.get(), buffer_data, buffer_size);
-    
-    ssize_t sent = sendto(m_sockfd, query_info.buffer_ptr.get(), buffer_size,
-                          0, (sockaddr*)&dest_addr, dest_addr_len);
-        
     if (sent < 0) {
         Logger::error(std::strerror(errno));
         return false;

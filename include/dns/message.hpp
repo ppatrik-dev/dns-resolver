@@ -148,10 +148,10 @@ public:
     static message_type get_type(const uint8_t *buffer);
     bool is_valid() const;
 
-    virtual void print();
-    virtual Message::rcode_type parse();
+    virtual void print() const;
+    virtual Message::rcode_type parse() const;
 
-    virtual std::vector<uint8_t> create_buffer();
+    virtual std::vector<uint8_t> create_buffer() const;
 };
 
 #endif

@@ -10,7 +10,7 @@
 #include "../include/logger.hpp"
 #include "../include/exceptions/network_exception.hpp"
 
-std::vector<uint8_t> Query::create_buffer() {
+std::vector<uint8_t> Query::create_buffer() const {
     std::vector<uint8_t> buffer(PACKET_SIZE, 0);
     size_t pos = 0;
     
@@ -41,7 +41,7 @@ std::vector<uint8_t> Query::create_buffer() {
     return buffer;
 }
 
-Message::rcode_type Query::parse() {
+Message::rcode_type Query::parse() const {
     auto rcode = Message::parse();
 
     if (rcode != Message::NOERROR) return rcode;
@@ -54,7 +54,7 @@ Message::rcode_type Query::parse() {
     return Message::NOERROR;
 }
 
-void Query::print() {
+void Query::print() const {
     using namespace std;
 
     Message::print();

@@ -10,6 +10,7 @@
 #include "trie.hpp"
 #include "options.hpp"
 #include "message.hpp"
+#include "query.hpp"
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <chrono>
@@ -43,8 +44,7 @@ private:
         uint16_t orig_txid;
         sockaddr_storage client_addr;
         socklen_t addr_len;
-        std::unique_ptr<uint8_t[]> buffer_ptr;
-        size_t buffer_len;
+        std::unique_ptr<Query> query_ptr;
         std::chrono::steady_clock::time_point timestamp;
         int retry_count;
     };
@@ -78,9 +78,7 @@ public:
     void listen();
     void read_and_process();
     void check_pending_queries();
-    void retransmit(QueryInfo &query_info);
-    bool send(Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len);
-    bool send(Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len, QueryInfo &query_info);
+    bool send(const Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) const;
 };
 
 #endif

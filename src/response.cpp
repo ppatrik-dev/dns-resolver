@@ -21,12 +21,12 @@ Response::Response(const uint8_t *buf, size_t buf_len): Query(buf, buf_len),
     m_answer_offset(HEADER_SIZE + m_question_size), 
     m_answer_size(buf_len - m_answer_offset) {
 
-    m_answer_buffer = new uint8_t[m_answer_size];
+    m_answer_buffer = std::make_unique<uint8_t[]>(m_answer_size);
 
-    std::memcpy(m_answer_buffer, buf + m_answer_offset, m_answer_size);
+    std::memcpy(m_answer_buffer.get(), buf + m_answer_offset, m_answer_size);
 }
 
-std::vector<uint8_t> Response::create_buffer() {
+std::vector<uint8_t> Response::create_buffer() const {
     std::vector<uint8_t> buffer(PACKET_SIZE, 0);
 
     // Header + Question
@@ -35,7 +35,7 @@ std::vector<uint8_t> Response::create_buffer() {
     std::memcpy(buffer.data(), header_question_buffer.data(), header_question_size);
 
     if (m_answer_buffer) {
-        std::memcpy(buffer.data() + header_question_size, m_answer_buffer, m_answer_size);
+        std::memcpy(buffer.data() + header_question_size, m_answer_buffer.get(), m_answer_size);
     }
 
     buffer.resize(header_question_size + m_answer_size);
@@ -43,6 +43,6 @@ std::vector<uint8_t> Response::create_buffer() {
     return buffer;
 }
 
-void Response::print() {
+void Response::print() const {
     Query::print();
 }

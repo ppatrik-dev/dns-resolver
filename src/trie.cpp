@@ -18,7 +18,7 @@ std::regex Trie::domain_regex{
     "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$"
 };
 
-Trie::Trie(const std::string &filename): m_root(new Node) {
+Trie::Trie(const std::string &filename): m_root(std::make_unique<Node>()) {
     std::ifstream file(filename);
     std::string line;
 
@@ -44,7 +44,7 @@ Trie::Trie(const std::string &filename): m_root(new Node) {
 }
 
 void Trie::add_domain(const std::string &domain_name) {
-    Node *node = m_root;
+    Node *node = m_root.get();
     std::vector<std::string> domain_subs;
 
     if (!parse_domain(domain_name, domain_subs)) {
@@ -52,16 +52,15 @@ void Trie::add_domain(const std::string &domain_name) {
             std::to_string(m_line_counter) + " [skip domain]");
     }
 
-    for (auto it = domain_subs.rbegin(); it != domain_subs.rend(); ++it) {
-        auto child = node->children.find(*it);
+    for (auto sub_it = domain_subs.rbegin(); sub_it != domain_subs.rend(); ++sub_it) {
+        auto child = node->children.find(*sub_it);
 
         if (child != node->children.end()) {
-            node = child->second;
+            node = child->second.get();
         }
         else {
-            Node* tmp = new Node();
-            node->children.emplace(*it, tmp);
-            node = tmp;
+            node->children.emplace(*sub_it, std::make_unique<Node>());
+            node = node->children.at(*sub_it).get();
         }
     }
 
@@ -84,21 +83,21 @@ bool Trie::parse_domain(const std::string &domain_name, std::vector<std::string>
 }
 
 bool Trie::is_blocked(const std::string &domain_name) const {
-    Node *node = m_root;
+    Node *node = m_root.get();
     std::vector<std::string> domain_subs;
 
     if (!parse_domain(domain_name, domain_subs)) {
         throw DomainException("Invalid domain name format specified");
     }
 
-    for (auto it = domain_subs.rbegin(); it != domain_subs.rend(); ++it) {
-        auto child = node->children.find(*it);
+    for (auto sub_it = domain_subs.rbegin(); sub_it != domain_subs.rend(); ++sub_it) {
+        auto child = node->children.find(*sub_it);
         
         if (child == node->children.end()) {
             return false;
         }
 
-        node = child->second;
+        node = child->second.get();
 
         if (node->blocked) {
             return true;
@@ -106,18 +105,6 @@ bool Trie::is_blocked(const std::string &domain_name) const {
     }
 
     return false;
-}
-
-Trie::~Trie() {
-    clear_domain(m_root);
-}
-
-void Trie::clear_domain(Node *node) {
-    for (const auto &pair : node->children) {
-        clear_domain(pair.second);
-    }
-
-    delete node;
 }
 
 void Trie::print_tree(Node* node, int level) const {
@@ -130,7 +117,7 @@ void Trie::print_tree(Node* node, int level) const {
         }
 
         std::cout << pair.first << ": " << (pair.second->blocked ? "true" : "") << "\n";
-        print_tree(pair.second, level + 1);
+        print_tree(pair.second.get(), level + 1);
 
         if (level == 0) std::cout << "\n";
     }
