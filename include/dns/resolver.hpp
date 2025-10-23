@@ -12,6 +12,7 @@
 #include "message.hpp"
 #include <arpa/inet.h>
 #include <sys/socket.h>
+#include <chrono>
 
 class Resolver {
 private:
@@ -35,11 +36,16 @@ private:
     
     uint16_t m_id_counter;
 
+    static constexpr int TIMEOUT_MS{500};
+    static constexpr int RETRY_COUNT{1};
+
     struct QueryInfo {
-        uint16_t original_txid;
+        uint16_t orig_txid;
         sockaddr_storage client_addr;
         socklen_t addr_len;
-        time_t timestamp;
+        std::unique_ptr<uint8_t[]> buffer_ptr;
+        size_t buffer_len;
+        std::chrono::steady_clock::time_point timestamp;
         int retry_count;
     };
     std::unordered_map<uint16_t, QueryInfo> m_queries_map;
@@ -70,7 +76,11 @@ protected:
 
 public:
     void listen();
+    void read_and_process();
+    void check_pending_queries();
+    void retransmit(QueryInfo &query_info);
     bool send(Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len);
+    bool send(Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len, QueryInfo &query_info);
 };
 
 #endif

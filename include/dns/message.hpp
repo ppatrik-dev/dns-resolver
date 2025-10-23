@@ -123,7 +123,7 @@ public:
     };
 
     enum rcode_type {
-        NOERROR, 	//DNS Query completed successfully
+        NOERROR, 	// DNS Query completed successfully
         FORMERR, 	// DNS Query Format Error
         SERVFAIL, 	// Server failed to complete the DNS request
         NXDOMAIN, 	// Domain name does not exist
