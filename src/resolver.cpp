@@ -35,23 +35,37 @@ void Resolver::listen() {
     while (!g_terminate) {
         fd_set fds;
         FD_ZERO(&fds);
-        FD_SET(m_sockfd, &fds);
+        FD_SET(m_sock_ipv4, &fds);
+        FD_SET(m_sock_ipv6, &fds);
 
         struct timeval tv = { .tv_sec = 0, .tv_usec = 500000 };
+        
+        int maxfd = std::max(m_sock_ipv4, m_sock_ipv6) + 1;
+        int ret = select(maxfd + 1, &fds, nullptr, nullptr, &tv);
 
-        int n = select(m_sockfd + 1, &fds, nullptr, nullptr, &tv);
-
-        if (n > 0 && FD_ISSET(m_sockfd, &fds)) {
-            read_and_process();
+        if (ret < 0) {
+            Logger::error(std::strerror(errno));
+            continue;
         }
+        
+        if (ret == 0) {
+            check_pending_queries();
+        }
+        else {
+            if (FD_ISSET(m_sock_ipv4, &fds)) {
+                read_and_process(m_sock_ipv4);
+            }
 
-        check_pending_queries();
+            if (FD_ISSET(m_sock_ipv6, &fds)) {
+                read_and_process(m_sock_ipv6);
+            }
+        }
     }
 
     Logger::warning("Resolver stopping to listening");
 }
 
-void Resolver::read_and_process() {
+void Resolver::read_and_process(const int sockfd) {
     struct sockaddr_storage client_addr{};
     socklen_t client_addr_len = sizeof(client_addr);
     
@@ -59,7 +73,7 @@ void Resolver::read_and_process() {
     int bytes_received;
     
     bytes_received = recvfrom(
-        m_sockfd, packet_buffer, sizeof(packet_buffer)-1, 
+        sockfd, packet_buffer, sizeof(packet_buffer)-1, 
         0, (sockaddr*)&client_addr, &client_addr_len
     );
 
@@ -85,7 +99,7 @@ void Resolver::read_and_process() {
                     Response(*query, rcode)
                 );
 
-                send(response.get(), client_addr, client_addr_len);
+                send(sockfd, response.get(), client_addr, client_addr_len);
             }
             else {
                 auto filtered = m_trie.is_blocked(query->get_domain_name());
@@ -97,16 +111,17 @@ void Resolver::read_and_process() {
                         Response(*query, Message::NXDOMAIN)
                     );
 
-                    send(response.get(), client_addr, client_addr_len);
+                    send(sockfd, response.get(), client_addr, client_addr_len);
                 }
                 else {
                     uint16_t query_id = query->get_header().id();
                     query->get_header().id(m_id_counter);
 
-                    if (send(query.get(), m_server_addr, m_server_addr_len)) {
+                    if (send(sockfd, query.get(), m_server_addr, m_server_addr_len)) {
                         m_queries_map.emplace(
                             m_id_counter, 
                             QueryInfo {
+                                .sock_fd = sockfd,
                                 .orig_txid = query_id,
                                 .client_addr = client_addr,
                                 .addr_len = client_addr_len,
@@ -134,7 +149,7 @@ void Resolver::read_and_process() {
 
                 response->get_header().id(query_info.orig_txid);
 
-                send(response.get(), query_info.client_addr, query_info.addr_len);
+                send(query_info.sock_fd, response.get(), query_info.client_addr, query_info.addr_len);
 
                 m_queries_map.erase(iter->first);
             }
@@ -156,8 +171,8 @@ void Resolver::check_pending_queries() {
 
         if (elapsed_ms > milliseconds(TIMEOUT_MS)) {
             if (query_info.retry_count < RETRY_COUNT) {
-                send(query_info.query_ptr.get(), 
-                     query_info.client_addr, query_info.addr_len);
+                send(query_info.sock_fd, query_info.query_ptr.get(), 
+                     m_server_addr, m_server_addr_len);
                 
                 query_info.retry_count++;
                 query_info.timestamp = now;
@@ -174,7 +189,7 @@ void Resolver::check_pending_queries() {
 
                 response->get_header().id(query_info.orig_txid);
 
-                send(response.get(), query_info.client_addr, query_info.addr_len);
+                send(query_info.sock_fd, response.get(), query_info.client_addr, query_info.addr_len);
 
                 it = m_queries_map.erase(it);
             }
@@ -185,7 +200,7 @@ void Resolver::check_pending_queries() {
     }
 }
 
-bool Resolver::send(const Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) const {
+bool Resolver::send(const int sockfd, const Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) const {
     msg->print();
 
     auto buffer = msg->create_buffer();
@@ -196,7 +211,7 @@ bool Resolver::send(const Message *msg, sockaddr_storage dest_addr, socklen_t de
 
     std::memcpy(packet_buffer, buffer_data, buffer_size);
 
-    ssize_t sent = sendto(m_sockfd, packet_buffer, buffer_size, 0, 
+    ssize_t sent = sendto(sockfd, packet_buffer, buffer_size, 0, 
         (sockaddr*)&dest_addr, dest_addr_len);
 
     if (sent < 0) {
@@ -208,22 +223,48 @@ bool Resolver::send(const Message *msg, sockaddr_storage dest_addr, socklen_t de
 }
 
 void Resolver::create_and_bind_socket() {
-    m_sockfd = socket(AF_INET6, SOCK_DGRAM, 0);
+    int on = 1;
+
+    // IPv4
+    m_sock_ipv4 = socket(AF_INET, SOCK_DGRAM, 0);
     
-    if (m_sockfd < 0) {
+    if (m_sock_ipv4 < 0) {
         throw NetworkException(strerror(errno));
     }
 
-    int no = 0;
-    if (setsockopt(m_sockfd, IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no))) {
+    if (setsockopt(m_sock_ipv4, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) < 0) {
+        throw NetworkException(strerror(errno));
+    }
+
+    m_res_addr.sin_family = AF_INET;
+    m_res_addr.sin_addr.s_addr = INADDR_ANY;
+    m_res_addr.sin_port = htons(m_port);
+    
+    if (bind(m_sock_ipv4, (sockaddr*)&m_res_addr, sizeof(m_res_addr)) < 0) {
         throw NetworkException(std::strerror(errno));
     }
 
-    m_res_addr.sin6_family = AF_INET6;
-    m_res_addr.sin6_addr = in6addr_any;
-    m_res_addr.sin6_port = htons(m_port);
+    // IPv6
+    m_sock_ipv6 = socket(AF_INET6, SOCK_DGRAM, 0);
     
-    if (bind(m_sockfd, (sockaddr*)&m_res_addr, sizeof(m_res_addr)) < 0) {
+    if (m_sock_ipv6 < 0) {
+        throw NetworkException(strerror(errno));
+    }
+
+    if (setsockopt(m_sock_ipv6, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) < 0) {
+        throw NetworkException(strerror(errno));
+    }
+
+    int v6only = 1;
+    if (setsockopt(m_sock_ipv6, IPPROTO_IPV6, IPV6_V6ONLY, &v6only, sizeof(v6only)) < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
+
+    m_res_addr6.sin6_family = AF_INET6;
+    m_res_addr6.sin6_addr = in6addr_any;
+    m_res_addr6.sin6_port = htons(m_port);
+    
+    if (bind(m_sock_ipv6, (sockaddr*)&m_res_addr6, sizeof(m_res_addr6)) < 0) {
         throw NetworkException(std::strerror(errno));
     }
 }

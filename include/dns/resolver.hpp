@@ -13,6 +13,7 @@
 #include "query.hpp"
 #include <arpa/inet.h>
 #include <sys/socket.h>
+#include <netinet/in.h>
 #include <chrono>
 
 class Resolver {
@@ -30,10 +31,13 @@ private:
     ip_version m_server_ip_version;
     bool m_resolve_ipv6;
 
-    struct sockaddr_in6 m_res_addr;
+    struct sockaddr_in m_res_addr;
+    struct sockaddr_in6 m_res_addr6;
+
     struct sockaddr_storage m_server_addr;
     socklen_t m_server_addr_len;
-    int m_sockfd;
+    int m_sock_ipv4;
+    int m_sock_ipv6;
     
     uint16_t m_id_counter;
 
@@ -41,6 +45,7 @@ private:
     static constexpr int RETRY_COUNT{1};
 
     struct QueryInfo {
+        int sock_fd;
         uint16_t orig_txid;
         sockaddr_storage client_addr;
         socklen_t addr_len;
@@ -57,8 +62,8 @@ public:
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())),
           m_port(m_opts.get_port()), m_server_ip_version(IPv4),
           m_resolve_ipv6(m_opts.get_ip() == IP_V6),
-          m_res_addr{}, m_server_addr{},
-          m_sockfd(-1), m_id_counter(0)
+          m_res_addr{}, m_res_addr6{}, m_server_addr{},
+          m_sock_ipv4(-1), m_sock_ipv6(-1), m_id_counter(0)
         {
             resolve_destination_address();
             create_server_addr();
@@ -66,7 +71,8 @@ public:
         }
 
     ~Resolver() {
-        if (m_sockfd >= 0) close(m_sockfd);
+        if (m_sock_ipv4 >= 0) close(m_sock_ipv4);
+        if (m_sock_ipv6 >= 0) close(m_sock_ipv4);
     }
 
 protected:
@@ -76,9 +82,9 @@ protected:
 
 public:
     void listen();
-    void read_and_process();
+    void read_and_process(const int sockfd);
     void check_pending_queries();
-    bool send(const Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) const;
+    bool send(const int sockfd, const Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) const;
 };
 
 #endif
