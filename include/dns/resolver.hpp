@@ -50,7 +50,7 @@ private:
         int sock_fd;
         uint16_t orig_txid;
         sockaddr_storage client_addr;
-        socklen_t addr_len;
+        socklen_t client_addr_len;
         std::unique_ptr<Query> query_ptr;
         std::chrono::steady_clock::time_point timestamp;
         int retry_count;
@@ -86,8 +86,15 @@ protected:
 
 public:
     void listen();
-    void read_and_process(const int sockfd);
+    void read_and_process(const int sockfd, Message::message_type msg_type);
     void check_pending_queries();
+
+    void process_query(const int sockfd, const uint8_t *buffer, size_t buffer_len,
+                       sockaddr_storage client_addr, socklen_t client_addr_len);
+                       
+    void process_response(const uint8_t *buffer, size_t buffer_len);
+                        //   sockaddr_storage client_addr, socklen_t client_addr_len);
+
     bool send(const int sockfd, const Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) const;
 };
 

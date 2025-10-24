@@ -11,6 +11,7 @@
 #include <arpa/inet.h>
 #include <vector>
 #include <cstring>
+#include "exceptions/buffer_exception.hpp"
 
 #define QR_MASK     0x8000
 #define OPCODE_MASK 0x7800
@@ -31,7 +32,11 @@ private:
         uint16_t nscount_;
         uint16_t arcount_;
 
-        Header(const uint8_t *buf) {
+        Header(const uint8_t *buf, size_t buf_len) {
+            if (buf_len < HEADER_SIZE) {
+                throw BufferException("Header section exceeds received buffer length");
+            }
+
             std::memcpy(&id_, buf, 2);
             std::memcpy(&flags_, buf + 2, 2);
             std::memcpy(&qdcount_, buf + 4, 2);
@@ -136,7 +141,7 @@ public:
     };
 
 public:
-    Message(const uint8_t *buf, size_t buf_len): m_header(buf) {}
+    Message(const uint8_t *buf, size_t buf_len): m_header(buf, buf_len) {}
     Message(const Message &other): m_header(other.m_header) {}
 
     virtual ~Message() = default;

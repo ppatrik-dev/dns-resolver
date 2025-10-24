@@ -12,7 +12,7 @@
 #include "../include/exceptions/network_exception.hpp"
 
 int main(int argc, char **argv) {
-    Logger::debug_enabled = false;
+    Logger::debug_enabled = true;
 
     try {
         Resolver resolver(argc, argv);

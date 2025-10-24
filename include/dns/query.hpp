@@ -9,6 +9,7 @@
 
 #include <string>
 #include "message.hpp"
+#include "exceptions/buffer_exception.hpp"
 
 class Query : public Message {
 private:
@@ -20,10 +21,19 @@ private:
 
         Question(const uint8_t *buf, size_t buf_len, std::string &name) {
             size_t pos = HEADER_SIZE;
+
+            if (pos >= buf_len) {
+                throw BufferException("Question section exceeds received buffer length");
+            }
+
             name.clear();
 
-            while(buf[pos] != 0) {
+            while(pos < buf_len && buf[pos] != 0) {
                 uint8_t len = buf[pos++];
+
+                if (pos + len > buf_len) {
+                    throw BufferException("Domain label exceeds received buffer length");
+                }
 
                 if (!name.empty()) {
                     name.push_back('.');
@@ -32,8 +42,8 @@ private:
                 name.append((const char*)(buf + pos), len);
                 pos += len;
             }
+
             pos++;
-            
             qname_length_ = pos - HEADER_SIZE;
             std::memcpy(&qname_, buf + HEADER_SIZE, qname_length_);
 

@@ -6,9 +6,10 @@
 
 #include "../include/dns/response.hpp"
 #include "../include/logger.hpp"
+#include "../include/exceptions/buffer_exception.hpp"
 
 Response::Response(const Query &query, Message::rcode_type rcode): Query(query),
-    m_answer_offset(-1), m_answer_size(0), m_answer_buffer(nullptr) {
+                   m_answer_offset(-1), m_answer_size(0), m_answer_buffer(nullptr) {
 
     m_header.qr(1);
     m_header.rcode(rcode);
@@ -18,8 +19,12 @@ Response::Response(const Query &query, Message::rcode_type rcode): Query(query),
 }
 
 Response::Response(const uint8_t *buf, size_t buf_len): Query(buf, buf_len),
-    m_answer_offset(HEADER_SIZE + m_question_size), 
-    m_answer_size(buf_len - m_answer_offset) {
+                   m_answer_offset(HEADER_SIZE + m_question_size), 
+                   m_answer_size(buf_len - m_answer_offset) {
+
+    if (m_answer_offset >= buf_len) {
+        throw BufferException("Answer section exceeds received buffer length");
+    }
 
     m_answer_buffer = std::make_unique<uint8_t[]>(m_answer_size);
 
