@@ -32,6 +32,8 @@ private:
     bool m_resolve_ipv6;
 
     uint16_t m_id_counter;
+    uint32_t m_filtered_counter;
+    uint64_t m_request_counter;
 
     struct sockaddr_in m_res_addr;
     struct sockaddr_in6 m_res_addr6;
@@ -64,8 +66,8 @@ public:
     Resolver(int argc, char **argv)
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())),
           m_port(m_opts.get_port()), m_server_ip_version(IPv4),
-          m_resolve_ipv6(m_opts.get_ip() == IP_V6), 
-          m_id_counter(0), m_filtered_counter(0),
+          m_resolve_ipv6(m_opts.get_ip() == IP_V6), m_id_counter(0), 
+          m_filtered_counter(0), m_request_counter(0),
           m_res_addr{}, m_res_addr6{}, m_server_addr{},
           m_sock_ipv4(-1), m_sock_ipv6(-1), m_sock_server(-1)
         {

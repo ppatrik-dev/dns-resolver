@@ -71,7 +71,9 @@ void Resolver::listen() {
         }
     }
 
-    Logger::info("Resolver stopping to listening");
+    Logger::info("Resolver stopped listening");
+    Logger::info("Total number of requests: " + std::to_string(m_request_counter));
+    Logger::info("Number of filtered requests: " + std::to_string(m_filtered_counter));
 }
 
 void Resolver::read_and_process(const int sockfd, Message::message_type msg_type) {
@@ -181,6 +183,8 @@ void Resolver::process_query(const int sockfd, const uint8_t *buffer, size_t buf
             m_id_counter++;
         }
     }
+
+    m_request_counter++;
 }
 
 void Resolver::process_response(const uint8_t *buffer, size_t buffer_len,
