@@ -64,7 +64,8 @@ public:
     Resolver(int argc, char **argv)
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())),
           m_port(m_opts.get_port()), m_server_ip_version(IPv4),
-          m_resolve_ipv6(m_opts.get_ip() == IP_V6), m_id_counter(0),
+          m_resolve_ipv6(m_opts.get_ip() == IP_V6), 
+          m_id_counter(0), m_filtered_counter(0),
           m_res_addr{}, m_res_addr6{}, m_server_addr{},
           m_sock_ipv4(-1), m_sock_ipv6(-1), m_sock_server(-1)
         {
@@ -95,8 +96,8 @@ public:
     void process_response(const uint8_t *buffer, size_t buffer_len, 
                           const sockaddr_storage &server_addr);
 
-    bool send(const int sockfd, const Message *msg,
-              const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
+    bool send_message(const int sockfd, const Message *msg,
+                      const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
 
     bool auth_server(const sockaddr_storage &sender_addr) const;
 };

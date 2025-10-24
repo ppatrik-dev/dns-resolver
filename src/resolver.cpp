@@ -22,7 +22,7 @@
 
 std::atomic<bool> g_terminate(false);
 
-void sigint_handler(int signum) {
+void sigint_handler(int) {
     g_terminate = true;
 }
 
@@ -143,25 +143,27 @@ void Resolver::process_query(const int sockfd, const uint8_t *buffer, size_t buf
             Response(*query, rcode)
         );
 
-        send(sockfd, response.get(), sender_addr, sender_addr_len);
+        send_message(sockfd, response.get(), sender_addr, sender_addr_len);
     }
     else {
         auto filtered = m_trie.is_blocked(query->get_domain_name());
 
         if (filtered) {
-            Logger::warning("Domain name '" + query->get_domain_name() + "' in dns query filtered");
+            Logger::info("Domain name '" + query->get_domain_name() + "' filtered");
 
             auto response = std::make_unique<Response>(
                 Response(*query, Message::NXDOMAIN)
             );
 
-            send(sockfd, response.get(), sender_addr, sender_addr_len);
+            send_message(sockfd, response.get(), sender_addr, sender_addr_len);
+
+            m_filtered_counter++;
         }
         else {
             uint16_t query_id = query->get_header().id();
             query->get_header().id(m_id_counter);
 
-            if (send(m_sock_server, query.get(), m_server_addr, m_server_addr_len)) {
+            if (send_message(m_sock_server, query.get(), m_server_addr, m_server_addr_len)) {
                 m_queries_map.emplace(
                     m_id_counter, 
                     QueryInfo {
@@ -208,8 +210,8 @@ void Resolver::process_response(const uint8_t *buffer, size_t buffer_len,
 
             response->get_header().id(query_info.orig_txid);
 
-            send(query_info.sock_fd, response.get(),
-                query_info.client_addr, query_info.client_addr_len);
+            send_message(query_info.sock_fd, response.get(),
+                         query_info.client_addr, query_info.client_addr_len);
 
             m_queries_map.erase(iter->first);
         }
@@ -233,8 +235,8 @@ void Resolver::check_pending_queries() {
 
         if (elapsed_ms > milliseconds(TIMEOUT_MS)) {
             if (query_info.retry_count < RETRY_COUNT) {
-                send(m_sock_server, query_info.query_ptr.get(), 
-                     m_server_addr, m_server_addr_len);
+                send_message(m_sock_server, query_info.query_ptr.get(), 
+                             m_server_addr, m_server_addr_len);
                 
                 query_info.retry_count++;
                 query_info.timestamp = now;
@@ -251,8 +253,8 @@ void Resolver::check_pending_queries() {
 
                 response->get_header().id(query_info.orig_txid);
 
-                send(query_info.sock_fd, response.get(),
-                     query_info.client_addr, query_info.client_addr_len);
+                send_message(query_info.sock_fd, response.get(),
+                             query_info.client_addr, query_info.client_addr_len);
 
                 it = m_queries_map.erase(it);
             }
@@ -263,7 +265,10 @@ void Resolver::check_pending_queries() {
     }
 }
 
-bool Resolver::send(const int sockfd, const Message *msg, const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const {
+bool Resolver::send_message(const int sockfd, const Message *msg, 
+                            const sockaddr_storage &dest_addr,
+                            socklen_t dest_addr_len) const {
+
     auto buffer = msg->create_buffer();
     
     uint8_t *buffer_data = buffer.data();
