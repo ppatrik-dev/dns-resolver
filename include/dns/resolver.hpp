@@ -31,15 +31,17 @@ private:
     ip_version m_server_ip_version;
     bool m_resolve_ipv6;
 
+    uint16_t m_id_counter;
+
     struct sockaddr_in m_res_addr;
     struct sockaddr_in6 m_res_addr6;
 
     struct sockaddr_storage m_server_addr;
     socklen_t m_server_addr_len;
+
     int m_sock_ipv4;
     int m_sock_ipv6;
-    
-    uint16_t m_id_counter;
+    int m_sock_server;
 
     static constexpr int RETRY_COUNT{1};
     static constexpr int TIMEOUT_MS{500};
@@ -53,6 +55,7 @@ private:
         std::chrono::steady_clock::time_point timestamp;
         int retry_count;
     };
+
     std::unordered_map<uint16_t, QueryInfo> m_queries_map;
 
 public:
@@ -61,24 +64,25 @@ public:
     Resolver(int argc, char **argv)
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())),
           m_port(m_opts.get_port()), m_server_ip_version(IPv4),
-          m_resolve_ipv6(m_opts.get_ip() == IP_V6),
+          m_resolve_ipv6(m_opts.get_ip() == IP_V6), m_id_counter(0),
           m_res_addr{}, m_res_addr6{}, m_server_addr{},
-          m_sock_ipv4(-1), m_sock_ipv6(-1), m_id_counter(0)
+          m_sock_ipv4(-1), m_sock_ipv6(-1), m_sock_server(-1)
         {
-            resolve_destination_address();
-            create_server_addr();
-            create_and_bind_socket();
+            resolve_server_address();
+            create_server_addr_and_socket();
+            create_and_bind_resolver_socket();
         }
 
     ~Resolver() {
         if (m_sock_ipv4 >= 0) close(m_sock_ipv4);
         if (m_sock_ipv6 >= 0) close(m_sock_ipv4);
+        if (m_sock_server >= 0) close(m_sock_server);
     }
 
 protected:
-    void resolve_destination_address();
-    void create_server_addr();
-    void create_and_bind_socket();
+    void resolve_server_address();
+    void create_server_addr_and_socket();
+    void create_and_bind_resolver_socket();
 
 public:
     void listen();

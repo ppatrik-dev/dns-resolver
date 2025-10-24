@@ -20,7 +20,7 @@ void Options::parse(int argc, char **argv) {
         switch(opt) {
             case TARGET_OPT:
                 check_option_value(optarg, opt);
-                m_target = optarg;
+                m_server = optarg;
                 break;
                 
             case PORT_OPT:
@@ -53,7 +53,7 @@ void Options::parse(int argc, char **argv) {
         throw OptionException("Unexpected option " + std::string(argv[optind]));
     }
 
-    if (m_target.empty()) {
+    if (m_server.empty()) {
         throw OptionException("Server name or address not specified");
     }
 

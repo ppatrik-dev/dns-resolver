@@ -9,6 +9,7 @@
 #include <iostream>
 #include <ifaddrs.h>
 #include <net/if.h>
+#include <fcntl.h>
 #include <netdb.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
@@ -40,6 +41,7 @@ void Resolver::listen() {
         FD_ZERO(&fds);
         FD_SET(m_sock_ipv4, &fds);
         FD_SET(m_sock_ipv6, &fds);
+        FD_SET(m_sock_server, &fds);
 
         struct timeval tv = { .tv_sec = 0, .tv_usec = 500000 };
         
@@ -62,6 +64,10 @@ void Resolver::listen() {
             if (FD_ISSET(m_sock_ipv6, &fds)) {
                 read_and_process(m_sock_ipv6);
             }
+
+            if (FD_ISSET(m_sock_server, &fds)) {
+                read_and_process(m_sock_server);
+            }
         }
     }
 
@@ -75,89 +81,95 @@ void Resolver::read_and_process(const int sockfd) {
     uint8_t packet_buffer[Message::PACKET_SIZE];
     int bytes_received;
     
-    bytes_received = recvfrom(
-        sockfd, packet_buffer, sizeof(packet_buffer)-1, 
-        0, (sockaddr*)&client_addr, &client_addr_len
-    );
+    while (!g_terminate) {
+        bytes_received = recvfrom(
+            sockfd, packet_buffer, sizeof(packet_buffer)-1, 
+            0, (sockaddr*)&client_addr, &client_addr_len
+        );
 
-    if (bytes_received < 0) {
-        Logger::error(std::strerror(errno));
-        return;
-    }
+        if (bytes_received < 0) {
+            if (errno == EAGAIN || errno == EWOULDBLOCK) {
+                break;
+            }
+            
+            Logger::error(std::strerror(errno));
+            return;
+        }
 
-    packet_buffer[bytes_received] = '\0';
+        packet_buffer[bytes_received] = '\0';
 
-    if (bytes_received >= Message::HEADER_SIZE) {
-        auto msg_type = Message::get_type(packet_buffer);
-        
-        if (msg_type == Message::QUERY) {
-            auto query = std::make_unique<Query>(
-                Query(packet_buffer, bytes_received)
-            );
-
-            auto rcode = query->parse();
-
-            if (rcode != Message::NOERROR) {
-                auto response = std::make_unique<Response>(
-                    Response(*query, rcode)
+        if (bytes_received >= Message::HEADER_SIZE) {
+            auto msg_type = Message::get_type(packet_buffer);
+            
+            if (msg_type == Message::QUERY) {
+                auto query = std::make_unique<Query>(
+                    Query(packet_buffer, bytes_received)
                 );
 
-                send(sockfd, response.get(), client_addr, client_addr_len);
-            }
-            else {
-                auto filtered = m_trie.is_blocked(query->get_domain_name());
+                auto rcode = query->parse();
 
-                if (filtered) {
-                    Logger::warning("Domain name specified in dns query filtered");
-
+                if (rcode != Message::NOERROR) {
                     auto response = std::make_unique<Response>(
-                        Response(*query, Message::NXDOMAIN)
+                        Response(*query, rcode)
                     );
 
                     send(sockfd, response.get(), client_addr, client_addr_len);
                 }
                 else {
-                    uint16_t query_id = query->get_header().id();
-                    query->get_header().id(m_id_counter);
+                    auto filtered = m_trie.is_blocked(query->get_domain_name());
 
-                    if (send(sockfd, query.get(), m_server_addr, m_server_addr_len)) {
-                        m_queries_map.emplace(
-                            m_id_counter, 
-                            QueryInfo {
-                                .sock_fd = sockfd,
-                                .orig_txid = query_id,
-                                .client_addr = client_addr,
-                                .addr_len = client_addr_len,
-                                .query_ptr = std::move(query),
-                                .timestamp = std::chrono::steady_clock::now(),
-                                .retry_count = 0
-                            }
+                    if (filtered) {
+                        Logger::warning("Domain name specified in dns query filtered");
+
+                        auto response = std::make_unique<Response>(
+                            Response(*query, Message::NXDOMAIN)
                         );
-                    }
 
-                    m_id_counter++;
+                        send(sockfd, response.get(), client_addr, client_addr_len);
+                    }
+                    else {
+                        uint16_t query_id = query->get_header().id();
+                        query->get_header().id(m_id_counter);
+
+                        if (send(m_sock_server, query.get(), m_server_addr, m_server_addr_len)) {
+                            m_queries_map.emplace(
+                                m_id_counter, 
+                                QueryInfo {
+                                    .sock_fd = sockfd,
+                                    .orig_txid = query_id,
+                                    .client_addr = client_addr,
+                                    .addr_len = client_addr_len,
+                                    .query_ptr = std::move(query),
+                                    .timestamp = std::chrono::steady_clock::now(),
+                                    .retry_count = 0
+                                }
+                            );
+                        }
+
+                        m_id_counter++;
+                    }
                 }
             }
-        }
-        else if (msg_type == Message::RESPONSE) {
-            auto response = std::make_unique<Response>(
-                Response(packet_buffer, bytes_received)
-            );
+            else if (msg_type == Message::RESPONSE) {
+                auto response = std::make_unique<Response>(
+                    Response(packet_buffer, bytes_received)
+                );
 
-            uint16_t resp_id = response->get_header().id();
-            auto iter = m_queries_map.find(resp_id);
+                uint16_t resp_id = response->get_header().id();
+                auto iter = m_queries_map.find(resp_id);
 
-            if (iter != m_queries_map.end()) {
-                const QueryInfo &query_info = iter->second;
+                if (iter != m_queries_map.end()) {
+                    const QueryInfo &query_info = iter->second;
 
-                response->get_header().id(query_info.orig_txid);
+                    response->get_header().id(query_info.orig_txid);
 
-                send(query_info.sock_fd, response.get(), query_info.client_addr, query_info.addr_len);
+                    send(query_info.sock_fd, response.get(), query_info.client_addr, query_info.addr_len);
 
-                m_queries_map.erase(iter->first);
-            }
-            else {
-                Logger::warning("Query for received response not found");
+                    m_queries_map.erase(iter->first);
+                }
+                else {
+                    Logger::warning("Query for received response not found");
+                }
             }
         }
     }
@@ -174,7 +186,7 @@ void Resolver::check_pending_queries() {
 
         if (elapsed_ms > milliseconds(TIMEOUT_MS)) {
             if (query_info.retry_count < RETRY_COUNT) {
-                send(query_info.sock_fd, query_info.query_ptr.get(), 
+                send(m_sock_server, query_info.query_ptr.get(), 
                      m_server_addr, m_server_addr_len);
                 
                 query_info.retry_count++;
@@ -225,14 +237,52 @@ bool Resolver::send(const int sockfd, const Message *msg, sockaddr_storage dest_
     return true;
 }
 
-void Resolver::create_and_bind_socket() {
+void Resolver::create_and_bind_resolver_socket() {
+    int flags;
     int on = 1;
+    int v6only = 1;
+
+    // IPv6
+    m_sock_ipv6 = socket(AF_INET6, SOCK_DGRAM, 0);
+    if (m_sock_ipv6 < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
+
+    flags = fcntl(m_sock_ipv6, F_GETFL, 0);
+    if (flags < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
+    if (fcntl(m_sock_ipv6, F_SETFL, flags | O_NONBLOCK) < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
+
+    if (setsockopt(m_sock_ipv6, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
+    if (setsockopt(m_sock_ipv6, IPPROTO_IPV6, IPV6_V6ONLY, &v6only, sizeof(v6only)) < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
+
+    m_res_addr6.sin6_family = AF_INET6;
+    m_res_addr6.sin6_addr = in6addr_any;
+    m_res_addr6.sin6_port = htons(m_port);
+    
+    if (bind(m_sock_ipv6, (sockaddr*)&m_res_addr6, sizeof(m_res_addr6)) < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
 
     // IPv4
     m_sock_ipv4 = socket(AF_INET, SOCK_DGRAM, 0);
-    
     if (m_sock_ipv4 < 0) {
         throw NetworkException(strerror(errno));
+    }
+
+    flags = fcntl(m_sock_ipv4, F_GETFL, 0);
+    if (flags < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
+    if (fcntl(m_sock_ipv4, F_SETFL, flags | O_NONBLOCK) < 0) {
+        throw NetworkException(std::strerror(errno));
     }
 
     if (setsockopt(m_sock_ipv4, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) < 0) {
@@ -246,49 +296,43 @@ void Resolver::create_and_bind_socket() {
     if (bind(m_sock_ipv4, (sockaddr*)&m_res_addr, sizeof(m_res_addr)) < 0) {
         throw NetworkException(std::strerror(errno));
     }
-
-    // IPv6
-    m_sock_ipv6 = socket(AF_INET6, SOCK_DGRAM, 0);
-    
-    if (m_sock_ipv6 < 0) {
-        throw NetworkException(strerror(errno));
-    }
-
-    if (setsockopt(m_sock_ipv6, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) < 0) {
-        throw NetworkException(strerror(errno));
-    }
-
-    int v6only = 1;
-    if (setsockopt(m_sock_ipv6, IPPROTO_IPV6, IPV6_V6ONLY, &v6only, sizeof(v6only)) < 0) {
-        throw NetworkException(std::strerror(errno));
-    }
-
-    m_res_addr6.sin6_family = AF_INET6;
-    m_res_addr6.sin6_addr = in6addr_any;
-    m_res_addr6.sin6_port = htons(m_port);
-    
-    if (bind(m_sock_ipv6, (sockaddr*)&m_res_addr6, sizeof(m_res_addr6)) < 0) {
-        throw NetworkException(std::strerror(errno));
-    }
 }
 
-void Resolver::create_server_addr() {
+void Resolver::create_server_addr_and_socket() {
     struct addrinfo hints{};
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_DGRAM;
 
     struct addrinfo *result;
 
-    getaddrinfo(m_server_ip.c_str(), "53", &hints, &result);
+    int ret = getaddrinfo(m_server_ip.c_str(), "53", &hints, &result);
+
+    if (ret != 0) {
+        throw NetworkException(std::string(gai_strerror(ret)));
+    }
 
     std::memcpy(&m_server_addr, result->ai_addr, result->ai_addrlen);
     m_server_addr_len = result->ai_addrlen;
     
     freeaddrinfo(result);
+
+    m_sock_server = socket(m_server_addr.ss_family, SOCK_DGRAM, 0);
+
+    if (m_sock_server < 0) {
+        throw NetworkException(strerror(errno));
+    }
+
+    int flags = fcntl(m_sock_server, F_GETFL, 0);
+    if (flags < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
+    if (fcntl(m_sock_server, F_SETFL, flags | O_NONBLOCK) < 0) {
+        throw NetworkException(std::strerror(errno));
+    }
 }
 
-void Resolver::resolve_destination_address() {
-    std::string dest = m_opts.get_target();
+void Resolver::resolve_server_address() {
+    std::string dest = m_opts.get_server();
 
     struct sockaddr_in ipv4_addr;
     struct sockaddr_in6 ipv6_addr;

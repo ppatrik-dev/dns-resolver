@@ -27,7 +27,7 @@
 
 class Options {
 private:
-    std::string m_target;
+    std::string m_server;
     uint16_t m_port;
     std::string m_file;
     unsigned int m_ip;
@@ -46,8 +46,8 @@ private:
     void check_option_value(char *optarg, int optopt) const;
 
 public:
-    const std::string& get_target() const {
-        return m_target;
+    const std::string& get_server() const {
+        return m_server;
     }
 
     uint16_t get_port() const {
