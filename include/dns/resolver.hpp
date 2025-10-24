@@ -41,8 +41,8 @@ private:
     
     uint16_t m_id_counter;
 
-    static constexpr int TIMEOUT_MS{500};
     static constexpr int RETRY_COUNT{1};
+    static constexpr int TIMEOUT_MS{500};
 
     struct QueryInfo {
         int sock_fd;

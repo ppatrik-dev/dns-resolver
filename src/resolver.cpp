@@ -26,6 +26,9 @@ void sigint_handler(int signum) {
 }
 
 void Resolver::listen() {
+    Logger::info("Resolver listening on localhost:" + std::to_string(m_port));
+    Logger::info("Requests are upstreamed with IPv" + std::to_string(m_server_ip_version));
+
     struct sigaction sa;
     sa.sa_handler = sigint_handler;
     sigemptyset(&sa.sa_mask);
@@ -62,7 +65,7 @@ void Resolver::listen() {
         }
     }
 
-    Logger::warning("Resolver stopping to listening");
+    Logger::info("Resolver stopping to listening");
 }
 
 void Resolver::read_and_process(const int sockfd) {
