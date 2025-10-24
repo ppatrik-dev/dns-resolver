@@ -111,7 +111,7 @@ void Resolver::read_and_process(const int sockfd, Message::message_type msg_type
                 break;
             
             case Message::RESPONSE:
-                process_response(packet_buffer, bytes_received);
+                process_response(packet_buffer, bytes_received, sender_addr);
                 break;
         }
         
@@ -119,7 +119,7 @@ void Resolver::read_and_process(const int sockfd, Message::message_type msg_type
 }
 
 void Resolver::process_query(const int sockfd, const uint8_t *buffer, size_t buffer_len,
-                             sockaddr_storage sender_addr, socklen_t sender_addr_len) {
+                             const sockaddr_storage &sender_addr, socklen_t sender_addr_len) {
 
     if (Message::get_type(buffer) != Message::QUERY) {
         Logger::warning("Expecting dns query but received message is not query");
@@ -149,7 +149,7 @@ void Resolver::process_query(const int sockfd, const uint8_t *buffer, size_t buf
         auto filtered = m_trie.is_blocked(query->get_domain_name());
 
         if (filtered) {
-            Logger::warning("Domain name specified in dns query filtered");
+            Logger::warning("Domain name '" + query->get_domain_name() + "' in dns query filtered");
 
             auto response = std::make_unique<Response>(
                 Response(*query, Message::NXDOMAIN)
@@ -181,38 +181,44 @@ void Resolver::process_query(const int sockfd, const uint8_t *buffer, size_t buf
     }
 }
 
-void Resolver::process_response(const uint8_t *buffer, size_t buffer_len) {
+void Resolver::process_response(const uint8_t *buffer, size_t buffer_len,
+                                const sockaddr_storage &server_addr) {
 
     if (Message::get_type(buffer) != Message::RESPONSE) {
         Logger::warning("Expecting dns response but received message is not response");
         return;
     }
 
-    std::unique_ptr<Response> response;
+    if (auth_server(server_addr)) {
+        std::unique_ptr<Response> response;
 
-    try {
-        response = std::make_unique<Response>(Response(buffer, buffer_len));
-    }
-    catch (const BufferException &e) {
-        Logger::warning(e.what());
-        return;
-    }
+        try {
+            response = std::make_unique<Response>(Response(buffer, buffer_len));
+        }
+        catch (const BufferException &e) {
+            Logger::warning(e.what());
+            return;
+        }
 
-    uint16_t resp_id = response->get_header().id();
-    auto iter = m_queries_map.find(resp_id);
+        uint16_t resp_id = response->get_header().id();
+        auto iter = m_queries_map.find(resp_id);
 
-    if (iter != m_queries_map.end()) {
-        const QueryInfo &query_info = iter->second;
+        if (iter != m_queries_map.end()) {
+            const QueryInfo &query_info = iter->second;
 
-        response->get_header().id(query_info.orig_txid);
+            response->get_header().id(query_info.orig_txid);
 
-        send(query_info.sock_fd, response.get(),
-             query_info.client_addr, query_info.client_addr_len);
+            send(query_info.sock_fd, response.get(),
+                query_info.client_addr, query_info.client_addr_len);
 
-        m_queries_map.erase(iter->first);
+            m_queries_map.erase(iter->first);
+        }
+        else {
+            Logger::warning("Query for received response not found");
+        }
     }
     else {
-        Logger::warning("Query for received response not found");
+        Logger::warning("Received dns response from unknown server");
     }
 }
 
@@ -257,8 +263,9 @@ void Resolver::check_pending_queries() {
     }
 }
 
-bool Resolver::send(const int sockfd, const Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) const {
+bool Resolver::send(const int sockfd, const Message *msg, const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const {
     auto buffer = msg->create_buffer();
+    
     uint8_t *buffer_data = buffer.data();
     size_t buffer_size = buffer.size();
 
@@ -434,6 +441,33 @@ void Resolver::resolve_server_address() {
     freeaddrinfo(ipv6_addresses);
 
     if (m_server_ip.empty()) {
-        throw OptionException("No IP address found for specified dest");
+        throw OptionException("No IP address resolved for specified server hostname");
     }
+}
+
+bool Resolver::auth_server(const sockaddr_storage &sender_addr) const {
+    if (sender_addr.ss_family != m_server_addr.ss_family) {
+        return false;
+    }
+
+    if (sender_addr.ss_family == AF_INET) {
+        const sockaddr_in *addr1 = reinterpret_cast<const sockaddr_in*>(&sender_addr);
+        const sockaddr_in *addr2 = reinterpret_cast<const sockaddr_in*>(&m_server_addr);
+
+        return (
+            addr1->sin_port == addr2->sin_port &&
+            addr1->sin_addr.s_addr == addr2->sin_addr.s_addr
+        );
+    }
+    else if (sender_addr.ss_family == AF_INET6) {
+        const sockaddr_in6 *addr1 = reinterpret_cast<const sockaddr_in6*>(&sender_addr);
+        const sockaddr_in6 *addr2 = reinterpret_cast<const sockaddr_in6*>(&m_server_addr);
+
+        return (
+            addr1->sin6_port == addr2->sin6_port &&
+            std::memcmp(&addr1->sin6_addr, &addr2->sin6_addr, sizeof(addr1->sin6_addr)) == 0
+        );
+    }
+
+    return false;
 }

@@ -90,12 +90,15 @@ public:
     void check_pending_queries();
 
     void process_query(const int sockfd, const uint8_t *buffer, size_t buffer_len,
-                       sockaddr_storage client_addr, socklen_t client_addr_len);
+                       const sockaddr_storage &client_addr, socklen_t client_addr_len);
                        
-    void process_response(const uint8_t *buffer, size_t buffer_len);
-                        //   sockaddr_storage client_addr, socklen_t client_addr_len);
+    void process_response(const uint8_t *buffer, size_t buffer_len, 
+                          const sockaddr_storage &server_addr);
 
-    bool send(const int sockfd, const Message *msg, sockaddr_storage dest_addr, socklen_t dest_addr_len) const;
+    bool send(const int sockfd, const Message *msg,
+              const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
+
+    bool auth_server(const sockaddr_storage &sender_addr) const;
 };
 
 #endif
