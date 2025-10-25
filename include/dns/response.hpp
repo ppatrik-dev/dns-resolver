@@ -13,13 +13,17 @@
 
 class Response : public Query {
 private:
-    const size_t m_answer_offset;
-    const size_t m_answer_size;
-    std::unique_ptr<uint8_t[]> m_answer_buffer;
+    // const size_t m_answer_offset{-1};
+    // const size_t m_answer_size{0};
+    // std::unique_ptr<uint8_t[]> m_answer_buffer;
 
+    size_t m_response_size{0};
+    std::unique_ptr<uint8_t[]> m_response_buffer;
+    
 public:
-    Response(const uint8_t *buf, size_t buf_len);
-    Response(const Query &query, Message::rcode_type rcode);
+    Response(const uint8_t *buf, size_t buf_len, const uint16_t txid);
+    Response(const Query &query, const Message::rcode_type rcode);
+    Response(const Query &query, const Message::rcode_type rcode, const uint16_t txid);
 
     virtual std::vector<uint8_t> create_buffer() const override;
 

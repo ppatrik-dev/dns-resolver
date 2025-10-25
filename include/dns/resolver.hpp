@@ -58,7 +58,11 @@ private:
         int retry_count;
     };
 
-    std::unordered_map<uint16_t, QueryInfo> m_queries_map;
+    using QueryMap = std::unordered_map<uint16_t, QueryInfo>;
+    using QueryIter = QueryMap::iterator;
+    using QueryConstIter = QueryMap::const_iterator;
+
+    QueryMap m_queries_map;
 
 public:
     
@@ -89,14 +93,16 @@ protected:
 
 public:
     void listen();
-    void read_and_process(const int sockfd, Message::message_type msg_type);
     void check_pending_queries();
+    void read_and_process(const int sockfd, Message::message_type msg_type);
 
     void process_query(const int sockfd, const uint8_t *buffer, size_t buffer_len,
                        const sockaddr_storage &client_addr, socklen_t client_addr_len);
                        
     void process_response(const uint8_t *buffer, size_t buffer_len, 
                           const sockaddr_storage &server_addr);
+
+    bool search_id(const uint16_t id, QueryConstIter &iter) const;
 
     bool send_message(const int sockfd, const Message *msg,
                       const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;

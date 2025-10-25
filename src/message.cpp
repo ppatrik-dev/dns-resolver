@@ -9,9 +9,13 @@
 #include "../include/logger.hpp"
 
 std::vector<uint8_t> Message::create_buffer() const {
-    std::vector<uint8_t> buffer(HEADER_SIZE, 0);
+    if (m_header_size == 0) {
+        return {};
+    }
 
-    std::memcpy(buffer.data(), &m_header, HEADER_SIZE);
+    std::vector<uint8_t> buffer(m_header_size, 0);
+
+    std::memcpy(buffer.data(), &m_header, m_header_size);
 
     return buffer;
 }
@@ -42,6 +46,10 @@ Message::message_type Message::get_type(const uint8_t *buffer) {
     return static_cast<message_type>(qr);
 }
 
+uint16_t Message::get_txid(const uint8_t *buffer) {
+    return ntohs(*(uint16_t*)buffer);
+}
+
 bool Message::is_valid() const {
     return !(
         m_header.qr() > 1 ||
@@ -56,7 +64,7 @@ void Message::print() const {
     Logger::debug("--- Header Section ---");
     Logger::debug("ID: " + to_string(m_header.id()));
 
-    Logger::debug("QR:" + to_string(m_header.qr()));
+    Logger::debug("QR: " + to_string(m_header.qr()));
     Logger::debug("OPCODE: " + to_string(m_header.opcode()));
     Logger::debug("AA: " + to_string(m_header.aa()));
     Logger::debug("TC: " + to_string(m_header.tc()));

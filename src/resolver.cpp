@@ -76,6 +76,45 @@ void Resolver::listen() {
     Logger::info("Number of filtered requests: " + std::to_string(m_filtered_counter));
 }
 
+void Resolver::check_pending_queries() {
+    using namespace std::chrono;
+
+    for (auto it = m_queries_map.begin(); it != m_queries_map.end(); ) {
+        QueryInfo &query_info = it->second;
+
+        auto now = steady_clock::now();
+        auto elapsed_ms = duration_cast<milliseconds>(now - query_info.timestamp);
+
+        if (elapsed_ms > milliseconds(TIMEOUT_MS)) {
+            if (query_info.retry_count < RETRY_COUNT) {
+                send_message(m_sock_server, query_info.query_ptr.get(), 
+                             m_server_addr, m_server_addr_len);
+                
+                query_info.retry_count++;
+                query_info.timestamp = now;
+                
+                ++it;
+            }
+            else {
+                Logger::warning("Specified server is not responding to the request with id " + 
+                                std::to_string(query_info.orig_txid));
+
+                auto response = std::make_unique<Response>(
+                    *(query_info.query_ptr), Message::SERVFAIL, query_info.orig_txid
+                );
+
+                send_message(query_info.sock_fd, response.get(),
+                             query_info.client_addr, query_info.client_addr_len);
+
+                it = m_queries_map.erase(it);
+            }
+        }
+        else {
+            ++it;
+        }
+    }
+}
+
 void Resolver::read_and_process(const int sockfd, Message::message_type msg_type) {
     struct sockaddr_storage sender_addr{};
     socklen_t sender_addr_len = sizeof(sender_addr);
@@ -141,9 +180,7 @@ void Resolver::process_query(const int sockfd, const uint8_t *buffer, size_t buf
     auto rcode = query->parse();
 
     if (rcode != Message::NOERROR) {
-        auto response = std::make_unique<Response>(
-            Response(*query, rcode)
-        );
+        auto response = std::make_unique<Response>(Response(*query, rcode));
 
         send_message(sockfd, response.get(), sender_addr, sender_addr_len);
     }
@@ -153,24 +190,22 @@ void Resolver::process_query(const int sockfd, const uint8_t *buffer, size_t buf
         if (filtered) {
             Logger::info("Domain name '" + query->get_domain_name() + "' filtered");
 
-            auto response = std::make_unique<Response>(
-                Response(*query, Message::NXDOMAIN)
-            );
+            auto response = std::make_unique<Response>(Response(*query, Message::NXDOMAIN));
 
             send_message(sockfd, response.get(), sender_addr, sender_addr_len);
 
             m_filtered_counter++;
         }
         else {
-            uint16_t query_id = query->get_header().id();
-            query->get_header().id(m_id_counter);
-
+            uint16_t txid = query.get()->get_id();
+            query->set_id(m_id_counter);
+            
             if (send_message(m_sock_server, query.get(), m_server_addr, m_server_addr_len)) {
                 m_queries_map.emplace(
                     m_id_counter, 
                     QueryInfo {
                         .sock_fd = sockfd,
-                        .orig_txid = query_id,
+                        .orig_txid = txid,
                         .client_addr = sender_addr,
                         .client_addr_len = sender_addr_len,
                         .query_ptr = std::move(query),
@@ -196,26 +231,25 @@ void Resolver::process_response(const uint8_t *buffer, size_t buffer_len,
     }
 
     if (auth_server(server_addr)) {
-        std::unique_ptr<Response> response;
+        uint16_t key_id = Message::get_txid(buffer);
+        QueryConstIter iter;
 
-        try {
-            response = std::make_unique<Response>(Response(buffer, buffer_len));
-        }
-        catch (const BufferException &e) {
-            Logger::warning(e.what());
-            return;
-        }
-
-        uint16_t resp_id = response->get_header().id();
-        auto iter = m_queries_map.find(resp_id);
-
-        if (iter != m_queries_map.end()) {
+        if (search_id(key_id, iter)) {
             const QueryInfo &query_info = iter->second;
+            const uint16_t txid = query_info.orig_txid;
 
-            response->get_header().id(query_info.orig_txid);
+            std::unique_ptr<Response> response;
+
+            try {
+                response = std::make_unique<Response>(Response(buffer, buffer_len, txid));
+            }
+            catch (const BufferException &e) {
+                Logger::warning(e.what());
+                return;
+            }
 
             send_message(query_info.sock_fd, response.get(),
-                         query_info.client_addr, query_info.client_addr_len);
+                        query_info.client_addr, query_info.client_addr_len);
 
             m_queries_map.erase(iter->first);
         }
@@ -228,45 +262,10 @@ void Resolver::process_response(const uint8_t *buffer, size_t buffer_len,
     }
 }
 
-void Resolver::check_pending_queries() {
-    using namespace std::chrono;
+bool Resolver::search_id(const uint16_t id, QueryConstIter &iter) const{
+    iter = m_queries_map.find(id);
 
-    for (auto it = m_queries_map.begin(); it != m_queries_map.end(); ) {
-        QueryInfo &query_info = it->second;
-
-        auto now = steady_clock::now();
-        auto elapsed_ms = duration_cast<milliseconds>(now - query_info.timestamp);
-
-        if (elapsed_ms > milliseconds(TIMEOUT_MS)) {
-            if (query_info.retry_count < RETRY_COUNT) {
-                send_message(m_sock_server, query_info.query_ptr.get(), 
-                             m_server_addr, m_server_addr_len);
-                
-                query_info.retry_count++;
-                query_info.timestamp = now;
-                
-                ++it;
-            }
-            else {
-                Logger::warning("Specified server is not responding to the request with id " + 
-                                std::to_string(query_info.orig_txid));
-
-                auto response = std::make_unique<Response>(
-                    *query_info.query_ptr, Message::SERVFAIL
-                );
-
-                response->get_header().id(query_info.orig_txid);
-
-                send_message(query_info.sock_fd, response.get(),
-                             query_info.client_addr, query_info.client_addr_len);
-
-                it = m_queries_map.erase(it);
-            }
-        }
-        else {
-            ++it;
-        }
-    }
+    return (iter != m_queries_map.end());
 }
 
 bool Resolver::send_message(const int sockfd, const Message *msg, 

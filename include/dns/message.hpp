@@ -25,14 +25,15 @@
 class Message {
 private:
     struct Header {
-        uint16_t id_;
-        uint16_t flags_;
-        uint16_t qdcount_;
-        uint16_t ancount_;
-        uint16_t nscount_;
-        uint16_t arcount_;
+        uint16_t id_{0};
+        uint16_t flags_{0};
+        uint16_t qdcount_{0};
+        uint16_t ancount_{0};
+        uint16_t nscount_{0};
+        uint16_t arcount_{0};
 
-        Header(const uint8_t *buf, size_t buf_len) {
+        Header(const uint8_t *buf, size_t buf_len)
+         {
             if (buf_len < HEADER_SIZE) {
                 throw BufferException("Header section exceeds received buffer length");
             }
@@ -46,6 +47,7 @@ private:
         }
         
         Header(const Header &other) = default;
+        Header() = default;
 
         // Getters
         uint16_t id() const { return ntohs(id_); }
@@ -117,6 +119,7 @@ private:
 
 protected:
     Header m_header;
+    size_t m_header_size{0};
 
 public:
     static constexpr int HEADER_SIZE{12};
@@ -141,16 +144,27 @@ public:
     };
 
 public:
-    Message(const uint8_t *buf, size_t buf_len): m_header(buf, buf_len) {}
-    Message(const Message &other): m_header(other.m_header) {}
+    Message(const uint8_t *buf, size_t buf_len): m_header(buf, buf_len) {
+        m_header_size = HEADER_SIZE;
+    }
+    Message(const Message &other): m_header(other.m_header) {
+        m_header_size = HEADER_SIZE;
+    }
+    Message() = default;
 
     virtual ~Message() = default;
 
-    Header &get_header() {
-        return m_header;
+    static message_type get_type(const uint8_t *buffer);
+    static uint16_t get_txid(const uint8_t *buffer);
+
+    uint16_t get_id() const {
+        return m_header.id();
     }
 
-    static message_type get_type(const uint8_t *buffer);
+    void set_id(const uint16_t value) {
+        m_header.id(value);
+    }
+
     bool is_valid() const;
 
     virtual void print() const;

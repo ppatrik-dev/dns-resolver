@@ -16,8 +16,12 @@ std::vector<uint8_t> Query::create_buffer() const {
     
     // Header
     auto header_buffer = Message::create_buffer();
-    std::memcpy(buffer.data(), header_buffer.data(), HEADER_SIZE);
-    pos += HEADER_SIZE;
+    std::memcpy(buffer.data(), header_buffer.data(), m_header_size);
+    pos += m_header_size;
+
+    if (m_question_size == 0 || header_buffer.empty()) {
+        return header_buffer;
+    }
 
     // QName
     size_t qname_len = m_question.qname_length_;
@@ -34,9 +38,11 @@ std::vector<uint8_t> Query::create_buffer() const {
     std::memcpy(buffer.data() + pos, &m_question.qclass_, qclass_len);
     pos += qclass_len;
 
-    size_t question_len = qname_len + qtype_len + qclass_len;
+    if (m_additional_size > 0 && m_additional_buffer) {
+        std::memcpy(buffer.data() + pos, m_additional_buffer.get(), m_additional_size);
+    } 
 
-    buffer.resize(HEADER_SIZE + m_question_size);
+    buffer.resize(m_header_size + m_question_size + m_additional_size);
 
     return buffer;
 }
@@ -59,8 +65,10 @@ void Query::print() const {
 
     Message::print();
 
-    Logger::debug("--- Question Section ---");
-    Logger::debug("QNAME: " + m_domain_name);
-    Logger::debug("QTYPE: " + to_string(m_question.qtype()));
-    Logger::debug("QCLASS: " + to_string(m_question.qclass()));
+    if (m_question_size > 0) {
+        Logger::debug("--- Question Section ---");
+        Logger::debug("QNAME: " + m_domain_name);
+        Logger::debug("QTYPE: " + to_string(m_question.qtype()));
+        Logger::debug("QCLASS: " + to_string(m_question.qclass()));
+    }
 }
