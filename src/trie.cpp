@@ -13,12 +13,16 @@
 #include "../include/exceptions/option_exception.hpp"
 
 static int g_node_counter = 0;
+static size_t g_tree_size = 0;
 
 std::regex Trie::domain_regex{
     "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$"
 };
 
 Trie::Trie(const std::string &filename): m_root(std::make_unique<Node>()) {
+    g_node_counter++;
+    g_tree_size += (sizeof(std::unique_ptr<Node>) + sizeof(Node));
+
     std::ifstream file(filename);
     std::string line;
 
@@ -38,8 +42,10 @@ Trie::Trie(const std::string &filename): m_root(std::make_unique<Node>()) {
         }
     }
 
-    // print_tree(m_root, 0);
-    // Logger::debug("Trie node count: " + std::to_string(g_node_counter));
+    print_tree(m_root.get(), 0);
+    Logger::info("Trie node count: " + std::to_string(g_node_counter));
+    Logger::info("Trie tree size: " + std::to_string(g_tree_size));
+
     file.close();
 }
 
@@ -61,6 +67,9 @@ void Trie::add_domain(const std::string &domain_name) {
         else {
             node->children.emplace(*sub_it, std::make_unique<Node>());
             node = node->children.at(*sub_it).get();
+
+            g_node_counter++;
+            g_tree_size += (sizeof(std::string) + sizeof(std::unique_ptr<Node>) + sizeof(Node));
         }
     }
 
