@@ -6,7 +6,7 @@ INCDIRS=include include/dns include/exceptions
 BUILDDIR=build
 
 CXX=g++
-CXXFLAGS=-std=c++20 -Wall -Wextra -std=c++17 $(addprefix -I,$(INCDIRS)) -MMD -MP
+CXXFLAGS=-std=c++20 -g -std=c++17 $(addprefix -I,$(INCDIRS)) -MMD -MP
 
 SOURCES=$(wildcard $(SRCDIR)/*.cpp)
 OBJECTS=$(patsubst $(SRCDIR)/%.cpp,$(BUILDDIR)/%.o,$(SOURCES))
@@ -28,7 +28,7 @@ $(BUILDDIR)/%.o: $(SRCDIR)/%.cpp
 .PHONY: test clean
 
 test: $(TARGET)
-	cd test/ && ./test.sh
+	@cd tests/trie-tests && ./run.sh
 
 clean:
 	rm -rf $(BUILDDIR) $(TARGET)
