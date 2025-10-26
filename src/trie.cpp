@@ -42,7 +42,6 @@ Trie::Trie(const std::string &filename): m_root(std::make_unique<Node>()) {
         }
     }
 
-    print_tree(m_root.get(), 0);
     Logger::info("Trie node count: " + std::to_string(g_node_counter));
     Logger::info("Trie tree size: " + std::to_string(g_tree_size));
 

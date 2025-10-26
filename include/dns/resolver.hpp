@@ -54,6 +54,7 @@ private:
         sockaddr_storage client_addr;
         socklen_t client_addr_len;
         std::unique_ptr<Query> query_ptr;
+        std::vector<uint8_t> query_buffer;
         std::chrono::steady_clock::time_point timestamp;
         int retry_count;
     };
@@ -62,7 +63,7 @@ private:
     using QueryIter = QueryMap::iterator;
     using QueryConstIter = QueryMap::const_iterator;
 
-    QueryMap m_queries_map;
+    QueryMap m_pending_queries;
 
 public:
     
@@ -94,20 +95,20 @@ protected:
 public:
     void listen();
     void check_pending_queries();
-    void read_and_process(const int sockfd, Message::message_type msg_type);
+    void read_and_process(int sockfd, Message::message_type msg_type);
 
-    void process_query(const int sockfd, const uint8_t *buffer, size_t buffer_len,
+    void process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
                        const sockaddr_storage &client_addr, socklen_t client_addr_len);
                        
-    void process_response(const uint8_t *buffer, size_t buffer_len, 
+    void process_response(uint8_t* const buffer, size_t buffer_len, 
                           const sockaddr_storage &server_addr);
 
-    bool search_id(const uint16_t id, QueryConstIter &iter) const;
+    bool search_query(uint16_t id, QueryConstIter &iter) const;
 
-    bool send_message(const int sockfd, const Message *msg,
+    bool send_message(int sockfd, const Message *message,
                       const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
 
-    bool send_buffer(const int sockfd, const uint8_t *buffer, const size_t buffer_len,
+    bool send_buffer(int sockfd, uint8_t *buffer, size_t buffer_len,
                       const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
 
     bool auth_server(const sockaddr_storage &sender_addr) const;
