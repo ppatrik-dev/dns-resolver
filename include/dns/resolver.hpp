@@ -107,6 +107,9 @@ public:
     bool send_message(const int sockfd, const Message *msg,
                       const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
 
+    bool send_buffer(const int sockfd, const uint8_t *buffer, const size_t buffer_len,
+                      const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
+
     bool auth_server(const sockaddr_storage &sender_addr) const;
 };
 

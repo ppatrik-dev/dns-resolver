@@ -154,8 +154,26 @@ public:
 
     virtual ~Message() = default;
 
-    static message_type get_type(const uint8_t *buffer);
-    static uint16_t get_txid(const uint8_t *buffer);
+    static message_type get_type(const uint8_t *buffer) {
+        uint16_t flags = ntohs(*(uint16_t*)(buffer + 2));
+        int qr = (flags & QR_MASK) >> 15;
+
+        return static_cast<message_type>(qr);
+    }
+
+    static uint16_t get_txid(const uint8_t *buffer) {
+        return ntohs(*(uint16_t*)buffer);
+    }
+
+    static void set_txid(uint8_t *buffer, uint16_t id) {
+        uint16_t net_id = htons(id);
+
+        std::memcpy(buffer, &net_id, sizeof(uint16_t));
+    }
+
+    virtual size_t get_size() const {
+        return m_header_size;
+    }
 
     uint16_t get_id() const {
         return m_header.id();
@@ -163,6 +181,10 @@ public:
 
     void set_id(const uint16_t value) {
         m_header.id(value);
+    }
+
+    Header& get_header() {
+        return m_header;
     }
 
     bool is_valid() const;

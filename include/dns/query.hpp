@@ -126,6 +126,14 @@ public:
         return m_domain_name;
     }
 
+    Question& get_question() {
+        return m_question;
+    }
+
+    virtual size_t get_size() const override{
+        return Message::get_size() + m_question_size + m_additional_size;
+    }
+
     Message::rcode_type parse() const override;
     void print() const override;
 

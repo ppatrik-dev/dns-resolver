@@ -39,17 +39,6 @@ Message::rcode_type Message::parse() const {
     return Message::NOERROR;
 }
 
-Message::message_type Message::get_type(const uint8_t *buffer) {
-    uint16_t flags = ntohs(*(uint16_t*)(buffer + 2));
-    int qr = (flags & QR_MASK) >> 15;
-
-    return static_cast<message_type>(qr);
-}
-
-uint16_t Message::get_txid(const uint8_t *buffer) {
-    return ntohs(*(uint16_t*)buffer);
-}
-
 bool Message::is_valid() const {
     return !(
         m_header.qr() > 1 ||

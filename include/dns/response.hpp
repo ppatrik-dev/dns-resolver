@@ -11,24 +11,47 @@
 #include "query.hpp"
 #include "logger.hpp"
 
-class Response : public Query {
+template <typename T>
+class Response {
 private:
-    // const size_t m_answer_offset{-1};
-    // const size_t m_answer_size{0};
-    // std::unique_ptr<uint8_t[]> m_answer_buffer;
-
-    size_t m_response_size{0};
-    std::unique_ptr<uint8_t[]> m_response_buffer;
+    size_t m_len{0};
+    T m_ptr;
     
 public:
-    Response(const uint8_t *buf, size_t buf_len, const uint16_t txid);
-    Response(const Query &query, const Message::rcode_type rcode);
-    Response(const Query &query, const Message::rcode_type rcode, const uint16_t txid);
+    using unique_query_ptr = std::unique_ptr<Query>;
+    using unique_buffer_ptr = std::unique_ptr<uint8_t[]>;
 
-    virtual std::vector<uint8_t> create_buffer() const override;
+    Response(size_t len, unique_buffer_ptr &&ptr, uint16_t id) 
+        : m_len(len), m_ptr(std::move(ptr))
+    {
 
-    virtual void print() const override;
+        Message::set_txid(m_ptr.get(), id);
+    }
+
+    Response(size_t len, unique_query_ptr &&ptr, Message::rcode_type status)
+        : m_len(len), m_ptr(std::move(ptr))
+    {
+        // Query *query = m_ptr->get();
+
+        m_ptr->get_header().qr(1);
+        m_ptr->get_header().rcode(status);
+        m_ptr->get_header().ancount(0);
+        m_ptr->get_header().nscount(0);
+        m_ptr->get_header().arcount(0);
+    }
+
+    
+    size_t get_len() const {
+        return m_len;
+    }
+    
+    const T& get_ptr() const {
+        return m_ptr;
+    }
 };
 
+// Response(const uint8_t *buf, size_t buf_len, const uint16_t txid);
+// Response(const Query &query, const Message::rcode_type rcode);
+// Response(const Query &query, const Message::rcode_type rcode, const uint16_t txid);
 
 #endif
