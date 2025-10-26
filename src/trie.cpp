@@ -53,7 +53,7 @@ void Trie::add_domain(const std::string &domain_name) {
     std::vector<std::string> domain_subs;
 
     if (!parse_domain(domain_name, domain_subs)) {
-        Logger::warning("Invalid domain format in file at line " + 
+        Logger::warning("Invalid domain name format '" + domain_name + "' file at line " + 
             std::to_string(m_line_counter) + " [skip domain]");
     }
 
@@ -76,7 +76,7 @@ void Trie::add_domain(const std::string &domain_name) {
 }
 
 bool Trie::parse_domain(const std::string &domain_name, std::vector<std::string> &domain_subs) {
-    std::stringstream stream(domain_name);
+    std::stringstream stream(to_lower(domain_name));
     std::string sub;
 
     if (!std::regex_match(domain_name, domain_regex)) {
@@ -95,7 +95,7 @@ bool Trie::is_blocked(const std::string &domain_name) const {
     std::vector<std::string> domain_subs;
 
     if (!parse_domain(domain_name, domain_subs)) {
-        throw DomainException("Invalid domain name format specified");
+        throw DomainException("Invalid format in domain name '" + domain_name + "'");
     }
 
     for (auto sub_it = domain_subs.rbegin(); sub_it != domain_subs.rend(); ++sub_it) {
@@ -113,6 +113,15 @@ bool Trie::is_blocked(const std::string &domain_name) const {
     }
 
     return false;
+}
+
+std::string Trie::to_lower(const std::string &domain_name) {
+    std::string str(domain_name);
+
+    std::transform(str.begin(), str.end(), str.begin(),
+        [](unsigned char c){ return std::tolower(c); });
+
+    return str;
 }
 
 void Trie::print_tree(Node* node, int level) const {

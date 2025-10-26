@@ -17,6 +17,7 @@
 #include "../include/dns/resolver.hpp"
 #include "../include/dns/query.hpp"
 #include "../include/dns/response.hpp"
+#include "../include/exceptions/domain_exception.hpp"
 #include "../include/exceptions/network_exception.hpp"
 #include "../include/exceptions/option_exception.hpp"
 
@@ -189,7 +190,19 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
         send_message(sockfd, response.get(), sender_addr, sender_addr_len);
     }
     else {
-        auto filtered = m_trie.is_blocked(query->get_domain_name());
+        bool filtered;
+
+        try {
+            filtered = m_trie.is_blocked(query->get_domain_name());
+        }
+        catch (const DomainException &e) {
+            Logger::warning(e.what());
+
+            Response response(std::move(query), Message::NXDOMAIN);
+            send_message(sockfd, response.get(), sender_addr, sender_addr_len);
+
+            return;
+        }
 
         if (filtered) {
             Logger::info("Domain name '" + query->get_domain_name() + "' filtered");

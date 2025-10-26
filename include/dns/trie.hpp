@@ -32,6 +32,8 @@ private:
     void add_domain(const std::string &domain_name);
     void clear_domain(Node *node);
     void print_tree(Node* node, int level) const;
+
+    static std::string to_lower(const std::string &domain_name);
 };
 
 #endif
