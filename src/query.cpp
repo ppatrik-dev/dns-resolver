@@ -19,10 +19,6 @@ std::vector<uint8_t> Query::create_buffer() const {
     std::memcpy(buffer.data(), header_buffer.data(), m_header_size);
     pos += m_header_size;
 
-    if (m_question_size == 0 || header_buffer.empty()) {
-        return header_buffer;
-    }
-
     // QName
     size_t qname_len = m_question.qname_length_;
     std::memcpy(buffer.data() + pos, m_question.qname_, qname_len);

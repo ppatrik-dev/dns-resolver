@@ -43,21 +43,21 @@ private:
 
                 pos++;
                 if (pos > buf_len) {
-                    throw BufferException("Domain label exceeds received buffer length");
+                    throw BufferException("Question name exceeds received buffer length");
                 }
 
                 qname_length_ = pos - HEADER_SIZE;
                 std::memcpy(&qname_, buf + HEADER_SIZE, qname_length_);
 
                 if (pos + 2 > buf_len) {
-                    throw BufferException("Domain label exceeds received buffer length");
+                    throw BufferException("Question type exceeds received buffer length");
                 }
 
                 std::memcpy(&qtype_, buf + pos, 2);
                 pos += 2;
 
                 if (pos + 2 > buf_len) {
-                    throw BufferException("Domain label exceeds received buffer length");
+                    throw BufferException("Question class exceeds received buffer length");
                 }
 
                 std::memcpy(&qclass_, buf + pos, 2);

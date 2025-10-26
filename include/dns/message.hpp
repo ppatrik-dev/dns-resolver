@@ -12,6 +12,7 @@
 #include <vector>
 #include <cstring>
 #include "exceptions/buffer_exception.hpp"
+#include "../logger.hpp"
 
 #define QR_MASK     0x8000
 #define OPCODE_MASK 0x7800
@@ -32,8 +33,7 @@ private:
         uint16_t nscount_{0};
         uint16_t arcount_{0};
 
-        Header(const uint8_t *buf, size_t buf_len)
-         {
+        Header(const uint8_t *buf, size_t buf_len) {
             if (buf_len < HEADER_SIZE) {
                 throw BufferException("Header section exceeds received buffer length");
             }
@@ -54,7 +54,7 @@ private:
         uint16_t flags() const { return ntohs(flags_); }
 
         uint16_t qr() const { return (flags() & QR_MASK) >> 15; }
-        uint16_t opcode() const { return (flags() & OPCODE_MASK >> 11); }
+        uint16_t opcode() const { return (flags() & OPCODE_MASK) >> 11; }
         uint16_t aa() const { return (flags() & AA_MASK) >> 10; }
         uint16_t tc() const { return (flags() & TC_MASK) >> 9; }
         uint16_t rd() const { return (flags() & RD_MASK) >> 8; }
@@ -119,7 +119,7 @@ private:
 
 protected:
     Header m_header;
-    size_t m_header_size{0};
+    size_t m_header_size{HEADER_SIZE};
 
 public:
     static constexpr int HEADER_SIZE{12};
@@ -144,12 +144,8 @@ public:
     };
 
 public:
-    Message(const uint8_t *buf, size_t buf_len): m_header(buf, buf_len) {
-        m_header_size = HEADER_SIZE;
-    }
-    Message(const Message &other): m_header(other.m_header) {
-        m_header_size = HEADER_SIZE;
-    }
+    Message(const uint8_t *buf, size_t buf_len): m_header(buf, buf_len) {}
+    Message(const Message &other): m_header(other.m_header) {}
     Message() = default;
 
     virtual ~Message() = default;
@@ -161,11 +157,21 @@ public:
         return static_cast<message_type>(qr);
     }
 
-    static uint16_t get_txid(const uint8_t *buffer) {
+    static uint16_t get_txid(const uint8_t *buffer, size_t buffer_len) {
+        if (buffer_len < sizeof(uint16_t)){
+            Logger::warning("Txid length exceeds received buffer length");
+            return 0;
+        }
+
         return ntohs(*(uint16_t*)buffer);
     }
 
-    static void set_txid(uint8_t *buffer, uint16_t id) {
+    static void set_txid(uint8_t *buffer, size_t buffer_len, uint16_t id) {
+        if (buffer_len < sizeof(uint16_t)) {
+            Logger::warning("Txid length exceeds received buffer length");
+            return;
+        }
+
         uint16_t net_id = htons(id);
 
         std::memcpy(buffer, &net_id, sizeof(uint16_t));

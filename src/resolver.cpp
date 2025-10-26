@@ -81,14 +81,14 @@ void Resolver::check_pending_queries() {
 
     for (auto it = m_pending_queries.begin(); it != m_pending_queries.end(); ) {
         QueryInfo &query_info = it->second;
+        auto &query = query_info.query_ptr;
 
         auto now = steady_clock::now();
         auto elapsed_ms = duration_cast<milliseconds>(now - query_info.timestamp);
 
         if (elapsed_ms > milliseconds(TIMEOUT_MS)) {
             if (query_info.retry_count < RETRY_COUNT) {
-                send_message(m_sock_server, query_info.query_ptr.get(), 
-                             m_server_addr, m_server_addr_len);
+                send_message(m_sock_server, query.get(), m_server_addr, m_server_addr_len);
                 
                 query_info.retry_count++;
                 query_info.timestamp = now;
@@ -99,10 +99,8 @@ void Resolver::check_pending_queries() {
                 Logger::warning("Specified server is not responding to the request with id " + 
                                 std::to_string(query_info.orig_txid));
 
-                auto &query_ptr = query_info.query_ptr;
 
-                Response response(std::move(query_ptr), Message::SERVFAIL, query_info.orig_txid);
-
+                Response response(std::move(query), Message::SERVFAIL, query_info.orig_txid);
                 send_message(query_info.sock_fd, response.get(),
                              query_info.client_addr, query_info.client_addr_len);
 
@@ -174,6 +172,13 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
     }
     catch (const BufferException &e) {
         Logger::warning(e.what());
+
+        uint16_t txid = Message::get_txid(buffer, buffer_len);
+        Response response(std::make_unique<Message>(), Message::FORMERR, txid);
+        send_message(sockfd, response.get(), sender_addr, sender_addr_len);
+
+        response.get()->print();
+
         return;
     }
 
@@ -181,7 +186,6 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
 
     if (rcode != Message::NOERROR) {
         Response response(std::move(query), rcode);
-
         send_message(sockfd, response.get(), sender_addr, sender_addr_len);
     }
     else {
@@ -191,7 +195,6 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
             Logger::info("Domain name '" + query->get_domain_name() + "' filtered");
             
             Response response(std::move(query), Message::NXDOMAIN);
-            
             send_message(sockfd, response.get(), sender_addr, sender_addr_len);
 
             m_filtered_counter++;
@@ -232,16 +235,13 @@ void Resolver::process_response(uint8_t* buffer, size_t buffer_len,
     }
 
     if (auth_server(server_addr)) {
-
-        uint16_t key_id = Message::get_txid(buffer);
-        QueryConstIter iter;using unique_buffer_ptr = std::unique_ptr<uint8_t[]>;
+        QueryConstIter iter;
+        auto key_id = Message::get_txid(buffer, buffer_len);
 
         if (search_query(key_id, iter)) {
             const QueryInfo &query_info = iter->second;
-            const uint16_t txid = query_info.orig_txid;
-
-            Message::set_txid(buffer, txid);
-
+  
+            Message::set_txid(buffer, buffer_len, query_info.orig_txid);
             send_buffer(query_info.sock_fd, buffer, buffer_len,
                         query_info.client_addr, query_info.client_addr_len);
 

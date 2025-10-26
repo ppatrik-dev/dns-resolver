@@ -8,22 +8,22 @@
 #define RESPONSE_HPP
 
 #include "../include/dns/resolver.hpp"
-#include "query.hpp"
+#include "message.hpp"
 #include "logger.hpp"
 
 class Response {
 private:
-    std::unique_ptr<Query> m_ptr;
+    std::unique_ptr<Message> m_ptr;
 
 public:
-    Response(std::unique_ptr<Query> &&ptr, Message::rcode_type status);
-    Response(std::unique_ptr<Query> &&ptr, Message::rcode_type status, uint16_t txid);
+    Response(std::unique_ptr<Message> &&ptr, Message::rcode_type status);
+    Response(std::unique_ptr<Message> &&ptr, Message::rcode_type status, uint16_t txid);
 
-    std::unique_ptr<Query>& get_ptr() {
+    std::unique_ptr<Message>& get_ptr() {
         return m_ptr;
     }
 
-    Query* get() const {
+    Message* get() const {
         return m_ptr.get();
     }
 };

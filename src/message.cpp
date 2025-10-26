@@ -9,10 +9,6 @@
 #include "../include/logger.hpp"
 
 std::vector<uint8_t> Message::create_buffer() const {
-    if (m_header_size == 0) {
-        return {};
-    }
-
     std::vector<uint8_t> buffer(m_header_size, 0);
 
     std::memcpy(buffer.data(), &m_header, m_header_size);
