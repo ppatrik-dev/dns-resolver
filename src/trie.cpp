@@ -16,7 +16,7 @@ static int g_node_counter = 0;
 static size_t g_tree_size = 0;
 
 std::regex Trie::domain_regex{
-    "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$"
+    "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.?$"
 };
 
 Trie::Trie(const std::string &filename): m_root(std::make_unique<Node>()) {
@@ -44,7 +44,7 @@ Trie::Trie(const std::string &filename): m_root(std::make_unique<Node>()) {
 
     Logger::info("Trie node count: " + std::to_string(g_node_counter));
     Logger::info("Trie tree size: " + std::to_string(g_tree_size));
-
+    // print_tree(m_root.get(), 0);
     file.close();
 }
 
@@ -53,7 +53,7 @@ void Trie::add_domain(const std::string &domain_name) {
     std::vector<std::string> domain_subs;
 
     if (!parse_domain(domain_name, domain_subs)) {
-        Logger::warning("Invalid domain name format '" + domain_name + "' file at line " + 
+        Logger::warning("Invalid format in domain name " + add_dot(domain_name) + "in file at line " + 
             std::to_string(m_line_counter) + " [skip domain]");
     }
 
@@ -76,7 +76,7 @@ void Trie::add_domain(const std::string &domain_name) {
 }
 
 bool Trie::parse_domain(const std::string &domain_name, std::vector<std::string> &domain_subs) {
-    std::stringstream stream(to_lower(domain_name));
+    std::stringstream stream(to_lower(add_dot(domain_name)));
     std::string sub;
 
     if (!std::regex_match(domain_name, domain_regex)) {
@@ -95,7 +95,7 @@ bool Trie::is_blocked(const std::string &domain_name) const {
     std::vector<std::string> domain_subs;
 
     if (!parse_domain(domain_name, domain_subs)) {
-        throw DomainException("Invalid format in domain name '" + domain_name + "'");
+        throw DomainException("Invalid format in domain name '" + add_dot(domain_name) + "'");
     }
 
     for (auto sub_it = domain_subs.rbegin(); sub_it != domain_subs.rend(); ++sub_it) {
@@ -115,14 +115,6 @@ bool Trie::is_blocked(const std::string &domain_name) const {
     return false;
 }
 
-std::string Trie::to_lower(const std::string &domain_name) {
-    std::string str(domain_name);
-
-    std::transform(str.begin(), str.end(), str.begin(),
-        [](unsigned char c){ return std::tolower(c); });
-
-    return str;
-}
 
 void Trie::print_tree(Node* node, int level) const {
     g_node_counter++;

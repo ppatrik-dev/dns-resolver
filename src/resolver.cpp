@@ -205,7 +205,7 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
         }
 
         if (filtered) {
-            Logger::info("Domain name '" + query->get_domain_name() + "' filtered");
+            Logger::info("Domain name " + query->get_domain_name() + " filtered");
             
             Response response(std::move(query), Message::NXDOMAIN);
             send_message(sockfd, response.get(), sender_addr, sender_addr_len);

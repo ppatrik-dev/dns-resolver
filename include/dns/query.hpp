@@ -41,6 +41,8 @@ private:
                     pos += len;
                 }
 
+                if (!name.empty()) name.push_back('.');
+
                 pos++;
                 if (pos > buf_len) {
                     throw BufferException("Question name exceeds received buffer length");

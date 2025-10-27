@@ -33,7 +33,23 @@ private:
     void clear_domain(Node *node);
     void print_tree(Node* node, int level) const;
 
-    static std::string to_lower(const std::string &domain_name);
+    static std::string to_lower(const std::string &domain_name) {
+        std::string str(domain_name);
+
+        std::transform(str.begin(), str.end(), str.begin(),
+            [](unsigned char c){ return std::tolower(c); });
+
+        return str;
+    }
+    
+    static std::string add_dot(const std::string &domain_name) {
+        if (!domain_name.empty() && domain_name.back() != '.')
+            return domain_name+ '.';
+
+        return domain_name;
+    }
+
+
 };
 
 #endif
