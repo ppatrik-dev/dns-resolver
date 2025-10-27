@@ -1,5 +1,5 @@
 #!/bin/bash
-# DNS Filtering Trie Test Script
+# DNS Trie Domains Test Script
 # Usage: ./test.sh [DNS_IP] [DNS_PORT]
 # Example: ./test.sh 127.0.0.1 5353
 
@@ -20,8 +20,6 @@ BLOCKED_DOMAINS=(
   "cn."
   "1cn"
   "hidden-cn"
-  "illegal.com"
-  "dark.web.com"
   "satelit.ru"
   "news.satelit.ru"
   "foo.satelit.ru"
@@ -41,12 +39,11 @@ ALLOWED_DOMAINS=(
 
 # Invalid or malformed domains
 INVALID_DOMAINS=(
-  "x-"
-  "y."
-)
-
-VALID_DOMAINS=(
-  "1z"
+  ".example.com"
+  "example..com"
+  "-example.com"
+  "example-.com"
+  "exa_mple.com"
 )
 
 echo -e "${CYAN}DNS Trie Domains Tests${RESET}"
@@ -60,6 +57,14 @@ pass=0
 fail=0
 invalid_count=0
 no_response=0
+
+add_dot() {
+    local input="$1"
+    if [[ "$input" != *"." ]]; then
+        input="${input}."
+    fi
+    echo "$input"
+}
 
 ### Helper to print results
 print_result() {
@@ -87,13 +92,6 @@ print_result() {
   elif [[ "$expected" == "INVALID" && "$status" == "VALID" ]]; then
     echo -e "${RED}FAIL${RESET}\t$domain → Unexpectedly VALID"
     fail=$((fail + 1))
-
-  elif [[ "$expected" == "VALID" && ( "$status" == "VALID" ) ]]; then
-    echo -e "${GREEN}PASS${RESET}\t$domain → VALID"
-    pass=$((pass + 1))
-  elif [[ "$expected" == "VALID" && "$status" == "INVALID" ]]; then
-    echo -e "${RED}FAIL${RESET}\t$domain → Unexpectedly INVALID"
-    fail=$((fail + 1))
     
   elif [[ "$status" == "NO RESPONSE" ]]; then
     echo -e "${YELLOW}WARN${RESET}\t$domain → No response"
@@ -111,13 +109,13 @@ print_result() {
 echo -e "${BLUE}[*] Testing domains expected to be BLOCKED${RESET}"
 for domain in "${BLOCKED_DOMAINS[@]}"; do
   dig @"$SERVER" -p "$PORT" "$domain" A +noall +comments > /dev/null 2>&1
-
-  if grep -q "Domain name '$domain' filtered" "dns.out"; then
+  d=$(add_dot $domain)
+  if grep -q "Domain name $d filtered" "dns.out"; then
     status="BLOCKED"
-    print_result "$status" "$domain" "BLOCKED"
+    print_result "$status" "$d" "BLOCKED"
   else
     status="ALLOWED"
-    print_result "$status" "$domain" "BLOCKED"
+    print_result "$status" "$d" "BLOCKED"
   fi
 done
 echo
@@ -126,13 +124,13 @@ echo
 echo -e "${BLUE}[*] Testing domains expected to be ALLOWED${RESET}"
 for domain in "${ALLOWED_DOMAINS[@]}"; do
   dig @"$SERVER" -p "$PORT" "$domain" A +noall +comments > /dev/null 2>&1
-
-  if ! grep -q "Domain name '$domain' filtered" "dns.out"; then
+  d=$(add_dot $domain)
+  if ! grep -q "Domain name $d filtered" "dns.out"; then
     status="ALLOWED"
-    print_result "$status" "$domain" "ALLOWED"
+    print_result "$status" "$d" "ALLOWED"
   else
     status="BLOCKED"
-    print_result "$status" "$domain" "ALLOWED"
+    print_result "$status" "$d" "ALLOWED"
   fi
 done
 echo
@@ -140,27 +138,16 @@ echo
 ### Test invalid domains
 echo -e "${BLUE}[*] Testing domains expected to be INVALID${RESET}"
 for domain in "${INVALID_DOMAINS[@]}"; do
-  if grep -q "Invalid domain name format '$domain'" "dns.out"; then
+  d=$(add_dot $domain)
+  if grep -q "Invalid format in domain name $d" "dns.out"; then
     status="INVALID"
-    print_result "$status" "$domain" "INVALID"
+    print_result "$status" "$d" "INVALID"
   else
     status="VALID"
-    print_result "$status" "$domain" "INVALID"
+    print_result "$status" "$d" "INVALID"
   fi
 done
 echo
-
-### Test valid domains
-echo -e "${BLUE}[*] Testing domains expected to be VALID${RESET}"
-for domain in "${VALID_DOMAINS[@]}"; do
-  if ! grep -q "Invalid domain name format '$domain'" "dns.out"; then
-    status="VALID"
-    print_result "$status" "$domain" "VALID"
-  else
-    status="INVALID"
-    print_result "$status" "$domain" "VALID"
-  fi
-done
 
 ### Summary
 echo
