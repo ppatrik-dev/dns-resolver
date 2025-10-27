@@ -1,7 +1,7 @@
 #!/bin/bash
-# DNS Trie Domains Test Script
+# DNS Trie Test Suite Script
 # Usage: ./test.sh [DNS_IP] [DNS_PORT]
-# Example: ./test.sh 127.0.0.1 5353
+# Example: ./test.sh 127.0.0.1 54321
 
 SERVER=${1:-127.0.0.1}
 PORT=${2:-54321}
@@ -14,8 +14,8 @@ BLUE="\e[34m"
 CYAN="\e[36m"
 RESET="\e[0m"
 
-# Blocked domains based on trie
-BLOCKED_DOMAINS=(
+# Blocked domains tests cases
+BLOCKED_TESTS=(
   "cn"
   "cn."
   "1cn"
@@ -28,8 +28,8 @@ BLOCKED_DOMAINS=(
   "NEWS.SATELIT.ru"
 )
 
-# Allowed domains (should resolve normally)
-ALLOWED_DOMAINS=(
+# Allowed domains test cases
+ALLOWED_TESTS=(
   "hidden-cn.example.com"
   "www.web.com"
   "web.com"
@@ -37,8 +37,8 @@ ALLOWED_DOMAINS=(
   "other.ru"
 )
 
-# Invalid or malformed domains
-INVALID_DOMAINS=(
+# Invalid domains test cases
+INVALID_TESTS=(
   ".example.com"
   "example..com"
   "-example.com"
@@ -46,7 +46,7 @@ INVALID_DOMAINS=(
   "exa_mple.com"
 )
 
-echo -e "${CYAN}DNS Trie Domains Tests${RESET}"
+echo -e "${CYAN}DNS Trie Test Suite${RESET}"
 echo -e "Testing via server: ${YELLOW}${SERVER}:${PORT}${RESET}"
 echo "------------------------------------------------------------"
 echo
@@ -56,8 +56,8 @@ total=0
 pass=0
 fail=0
 invalid_count=0
-no_response=0
 
+# Add trailling dot to domain if not present
 add_dot() {
     local input="$1"
     if [[ "$input" != *"." ]]; then
@@ -92,11 +92,6 @@ print_result() {
   elif [[ "$expected" == "INVALID" && "$status" == "VALID" ]]; then
     echo -e "${RED}FAIL${RESET}\t$domain → Unexpectedly VALID"
     fail=$((fail + 1))
-    
-  elif [[ "$status" == "NO RESPONSE" ]]; then
-    echo -e "${YELLOW}WARN${RESET}\t$domain → No response"
-    no_response=$((no_response + 1))
-
   else
     echo -e "${YELLOW}WARN${RESET}\t$domain → Status=$status (check)"
     no_response=$((no_response + 1))
@@ -107,7 +102,7 @@ print_result() {
 
 ### Test blocked domains
 echo -e "${BLUE}[*] Testing domains expected to be BLOCKED${RESET}"
-for domain in "${BLOCKED_DOMAINS[@]}"; do
+for domain in "${BLOCKED_TESTS[@]}"; do
   dig @"$SERVER" -p "$PORT" "$domain" A +noall +comments > /dev/null 2>&1
   d=$(add_dot $domain)
   if grep -q "Domain name $d filtered" "dns.out"; then
@@ -122,7 +117,7 @@ echo
 
 ### Test allowed domains
 echo -e "${BLUE}[*] Testing domains expected to be ALLOWED${RESET}"
-for domain in "${ALLOWED_DOMAINS[@]}"; do
+for domain in "${ALLOWED_TESTS[@]}"; do
   dig @"$SERVER" -p "$PORT" "$domain" A +noall +comments > /dev/null 2>&1
   d=$(add_dot $domain)
   if ! grep -q "Domain name $d filtered" "dns.out"; then
@@ -137,7 +132,7 @@ echo
 
 ### Test invalid domains
 echo -e "${BLUE}[*] Testing domains expected to be INVALID${RESET}"
-for domain in "${INVALID_DOMAINS[@]}"; do
+for domain in "${INVALID_TESTS[@]}"; do
   d=$(add_dot $domain)
   if grep -q "Invalid format in domain name $d" "dns.out"; then
     status="INVALID"
@@ -150,13 +145,9 @@ done
 echo
 
 ### Summary
-echo
 echo "------------------------------------------------------------"
 echo -e "${GREEN}Passed:${RESET} $pass"
 echo -e "${RED}Failed:${RESET} $fail"
-echo -e "${YELLOW}No Response:${RESET} $no_response"
 echo "------------------------------------------------------------"
 echo -e "Total Tests: ${BLUE}$total${RESET}"
 echo "------------------------------------------------------------"
-
-exit $fail

@@ -28,7 +28,7 @@ $(BUILDDIR)/%.o: $(SRCDIR)/%.cpp
 .PHONY: test clean
 
 test: $(TARGET)
-	@cd tests/trie-tests && ./run.sh
+	@cd tests && ./test.sh
 
 clean:
 	rm -rf $(BUILDDIR) $(TARGET)
