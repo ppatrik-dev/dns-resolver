@@ -100,7 +100,6 @@ void Resolver::check_pending_queries() {
                 Logger::warning("Specified server is not responding to the request with id " + 
                                 std::to_string(query_info.orig_txid));
 
-
                 Response response(std::move(query), Message::SERVFAIL, query_info.orig_txid);
                 send_message(query_info.sock_fd, response.get(),
                              query_info.client_addr, query_info.client_addr_len);
@@ -163,6 +162,10 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
 
     if (Message::get_type(buffer) != Message::QUERY) {
         Logger::warning("Expecting dns query but received message is not query");
+
+        Response response(std::make_unique<Message>(), Message::FORMERR);
+        send_message(sockfd, response.get(), sender_addr, sender_addr_len);
+
         return;
     }
 
@@ -175,6 +178,7 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
         Logger::warning(e.what());
 
         uint16_t txid = Message::get_txid(buffer, buffer_len);
+
         Response response(std::make_unique<Message>(), Message::FORMERR, txid);
         send_message(sockfd, response.get(), sender_addr, sender_addr_len);
 
@@ -242,11 +246,6 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
 void Resolver::process_response(uint8_t* buffer, size_t buffer_len,
                                 const sockaddr_storage &server_addr) {
 
-    if (Message::get_type(buffer) != Message::RESPONSE) {
-        Logger::warning("Expecting dns response but received message is not response");
-        return;
-    }
-
     if (auth_server(server_addr)) {
         QueryConstIter iter;
         auto key_id = Message::get_txid(buffer, buffer_len);
@@ -255,9 +254,19 @@ void Resolver::process_response(uint8_t* buffer, size_t buffer_len,
             const QueryInfo &query_info = iter->second;
   
             Message::set_txid(buffer, buffer_len, query_info.orig_txid);
-            send_buffer(query_info.sock_fd, buffer, buffer_len,
-                        query_info.client_addr, query_info.client_addr_len);
 
+            if (Message::get_type(buffer) != Message::RESPONSE) {
+                Logger::warning("Expecting dns response but received message is not response");
+
+                Response response(std::make_unique<Message>(), Message::FORMERR);
+                send_message(query_info.sock_fd, response.get(),
+                             query_info.client_addr, query_info.client_addr_len);
+            }
+            else {
+                send_buffer(query_info.sock_fd, buffer, buffer_len,
+                            query_info.client_addr, query_info.client_addr_len);
+            }
+            
             m_pending_queries.erase(iter->first);
         }
         else {

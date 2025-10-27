@@ -17,30 +17,31 @@ std::vector<uint8_t> Message::create_buffer() const {
 }
 
 Message::rcode_type Message::parse() const {
-    if (!is_valid()) {
-        Logger::warning("Received message is not valid dns query");
+    if (m_header.opcode() > 5) {
+        Logger::warning("Received message has invalid opcode value " + 
+                        std::to_string(m_header.opcode()));
+
+        return Message::FORMERR;
+    }
+
+    if (m_header.rcode() > 6) {
+        Logger::warning("Received message has invalid rcode value " + 
+                        std::to_string(m_header.rcode()));
+
         return Message::FORMERR;
     }
     
     if (m_header.qdcount() < 1) {
-        Logger::warning("Invalid number of entries in m_question section");
+        Logger::warning("Received message does not contain question entry");
         return Message::FORMERR;
     }
     
     if (m_header.qdcount() > 1) {
-        Logger::warning("Multiple entries in m_question section not supported");
+        Logger::warning("Multiple question entries not supported");
         return Message::NOTIMP;
     }
 
     return Message::NOERROR;
-}
-
-bool Message::is_valid() const {
-    return !(
-        m_header.qr() > 1 ||
-        m_header.opcode() > 5 ||
-        m_header.rcode() > 6
-    );
 }
 
 void Message::print() const {

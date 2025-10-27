@@ -16,7 +16,7 @@ static int g_node_counter = 0;
 static size_t g_tree_size = 0;
 
 std::regex Trie::domain_regex{
-    "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.?$"
+    "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.?$|^\\.$"
 };
 
 Trie::Trie(const std::string &filename): m_root(std::make_unique<Node>()) {
@@ -95,7 +95,7 @@ bool Trie::is_blocked(const std::string &domain_name) const {
     std::vector<std::string> domain_subs;
 
     if (!parse_domain(domain_name, domain_subs)) {
-        throw DomainException("Invalid format in domain name '" + add_dot(domain_name) + "'");
+        throw DomainException("Invalid format in domain name " + add_dot(domain_name));
     }
 
     for (auto sub_it = domain_subs.rbegin(); sub_it != domain_subs.rend(); ++sub_it) {

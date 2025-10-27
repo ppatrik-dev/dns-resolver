@@ -40,9 +40,8 @@ private:
                     name.append((const char*)(buf + pos), len);
                     pos += len;
                 }
-
-                if (!name.empty()) name.push_back('.');
-
+                
+                name.push_back('.');
                 pos++;
                 if (pos > buf_len) {
                     throw BufferException("Question name exceeds received buffer length");

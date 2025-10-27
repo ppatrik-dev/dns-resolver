@@ -150,11 +150,11 @@ public:
 
     virtual ~Message() = default;
 
-    static message_type get_type(const uint8_t *buffer) {
+    static uint8_t get_type(const uint8_t *buffer) {
         uint16_t flags = ntohs(*(uint16_t*)(buffer + 2));
-        int qr = (flags & QR_MASK) >> 15;
+        uint8_t qr = (flags & QR_MASK) >> 15;
 
-        return static_cast<message_type>(qr);
+        return qr;
     }
 
     static uint16_t get_txid(const uint8_t *buffer, size_t buffer_len) {
@@ -192,9 +192,7 @@ public:
     Header& get_header() {
         return m_header;
     }
-
-    bool is_valid() const;
-
+    
     virtual void print() const;
     virtual Message::rcode_type parse() const;
 

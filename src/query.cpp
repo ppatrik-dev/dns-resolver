@@ -48,6 +48,11 @@ Message::rcode_type Query::parse() const {
 
     if (rcode != Message::NOERROR) return rcode;
 
+    if (m_header.rcode() != 0) {
+        Logger::warning("Received dns query must contain rcode NOERROR");
+        return Message::FORMERR;
+    }
+
     if (m_question.qtype() != 1) {
         Logger::warning("Received dns query must contain record type A");
         return Message::NOTIMP;
