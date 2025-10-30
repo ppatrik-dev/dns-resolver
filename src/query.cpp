@@ -48,13 +48,43 @@ Message::rcode_type Query::parse() const {
 
     if (rcode != Message::NOERROR) return rcode;
 
+    if (m_header.aa() != 0) {
+        Logger::warning("Received dns query should not have set AA flag");
+        return Message::FORMERR;
+    }
+
+    if (m_header.tc() != 0) {
+        Logger::warning("Received dns query should not have set TC flag");
+        return Message::FORMERR;
+    }
+
+    if (m_header.qdcount() > 0 && m_question_size == 0) {
+        Logger::warning("Received dns query has qdcount set, but no question entry exists");
+        return Message::FORMERR;
+    }
+
     if (m_header.rcode() != 0) {
         Logger::warning("Received dns query must contain rcode NOERROR");
         return Message::FORMERR;
     }
 
+    if (m_question.qtype() == 0 || m_question.qtype() > 0xFFFE) {
+        Logger::warning("Received dns query contain invalid qtype value");
+        return Message::FORMERR;
+    }
+
     if (m_question.qtype() != 1) {
         Logger::warning("Received dns query must contain record type A");
+        return Message::NOTIMP;
+    }
+
+    if (m_question.qclass() == 0 || m_question.qclass() > 0x00FF) {
+        Logger::warning("Received dns query must contain record type A");
+        return Message::FORMERR;
+    }
+
+    if (m_question.qclass() != 1) {
+        Logger::warning("Received dns query must contain question class IN");
         return Message::NOTIMP;
     }
 

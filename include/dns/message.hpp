@@ -124,7 +124,6 @@ protected:
 public:
     static constexpr int HEADER_SIZE{12};
     static constexpr int PACKET_SIZE{512};
-    static constexpr int DOMAIN_SIZE{256};
 
     enum message_type {
         QUERY, RESPONSE

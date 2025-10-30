@@ -137,12 +137,12 @@ void Resolver::read_and_process(int sockfd, Message::message_type msg_type) {
 
         packet_buffer[bytes_received] = '\0';
 
-        if (bytes_received < Message::HEADER_SIZE) {
-            Logger::warning("Received only " + std::to_string(bytes_received) +
-                            " bytes, DNS header size is " + 
-                            std::to_string(Message::HEADER_SIZE) + " bytes");
-            continue;
-        }
+        // if (bytes_received < Message::HEADER_SIZE) {
+        //     Logger::warning("Received only " + std::to_string(bytes_received) +
+        //                     " bytes, DNS header size is " + 
+        //                     std::to_string(Message::HEADER_SIZE) + " bytes");
+        //     continue;
+        // }
 
         switch (msg_type) {
             case Message::QUERY:
@@ -177,13 +177,13 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
     catch (const BufferException &e) {
         Logger::warning(e.what());
 
-        uint16_t txid = Message::get_txid(buffer, buffer_len);
+        send_error(sockfd, buffer, buffer_len, sender_addr, sender_addr_len);
+        return;
+    }
+    catch (const DomainException &e) {
+        Logger::warning(e.what());
 
-        Response response(std::make_unique<Message>(), Message::FORMERR, txid);
-        send_message(sockfd, response.get(), sender_addr, sender_addr_len);
-
-        response.get()->print();
-
+        send_error(sockfd, buffer, buffer_len, sender_addr, sender_addr_len);
         return;
     }
 
@@ -276,6 +276,14 @@ void Resolver::process_response(uint8_t* buffer, size_t buffer_len,
     else {
         Logger::warning("Received dns response from unknown server");
     }
+}
+
+void Resolver::send_error(int sockfd, uint8_t* buffer, size_t buffer_len,
+                          const sockaddr_storage &sender_addr, socklen_t sender_addr_len) const {
+
+    uint16_t txid = Message::get_txid(buffer, buffer_len);
+    Response response(std::make_unique<Message>(), Message::FORMERR, txid);
+    send_message(sockfd, response.get(), sender_addr, sender_addr_len);
 }
 
 bool Resolver::search_query(uint16_t id, QueryConstIter &iter) const{

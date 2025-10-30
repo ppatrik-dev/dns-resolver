@@ -11,11 +11,16 @@
 #include "message.hpp"
 #include "../logger.hpp"
 #include "exceptions/buffer_exception.hpp"
+#include "exceptions/domain_exception.hpp"
 
 class Query : public Message {
+public:
+    static constexpr int DOMAIN_SIZE{255};
+    static constexpr int LABEL_SIZE{63};
+
 private:
     struct Question {
-        uint8_t qname_[DOMAIN_SIZE]{}; 
+        uint8_t qname_[DOMAIN_SIZE + 1]{}; 
         size_t qname_length_{0};
         uint16_t qtype_{0};
         uint16_t qclass_{0};
@@ -28,6 +33,10 @@ private:
 
                 while(pos < buf_len && buf[pos] != 0) {
                     uint8_t len = buf[pos++];
+
+                    if (len > LABEL_SIZE) {
+                        throw DomainException("Domain name label exceeds max label length");
+                    }
 
                     if (pos + len > buf_len) {
                         throw BufferException("Domain label exceeds received buffer length");
@@ -48,6 +57,11 @@ private:
                 }
 
                 qname_length_ = pos - HEADER_SIZE;
+
+                if (qname_length_ > DOMAIN_SIZE) {
+                    throw DomainException("Domain name length exceeds max domain length");
+                }
+
                 std::memcpy(&qname_, buf + HEADER_SIZE, qname_length_);
 
                 if (pos + 2 > buf_len) {

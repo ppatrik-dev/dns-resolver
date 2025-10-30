@@ -103,13 +103,16 @@ public:
     void process_response(uint8_t* const buffer, size_t buffer_len, 
                           const sockaddr_storage &server_addr);
 
+    void send_error(int sockfd, uint8_t* buffer, size_t buffer_len,
+                    const sockaddr_storage &sender_addr, socklen_t sender_addr_len) const;
+
     bool search_query(uint16_t id, QueryConstIter &iter) const;
 
     bool send_message(int sockfd, const Message *message,
                       const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
 
     bool send_buffer(int sockfd, uint8_t *buffer, size_t buffer_len,
-                      const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
+                     const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
 
     bool auth_server(const sockaddr_storage &sender_addr) const;
 };
