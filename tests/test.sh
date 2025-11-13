@@ -11,7 +11,7 @@
 SERVER=127.0.0.1
 PORT=54321
 BIN="../../dns"
-DNS_CMD="$BIN -s 8.8.8.8 -p $PORT -f domains.log"
+DNS_CMD="$BIN -s 8.8.8.8 -p $PORT -f domains.log -v"
 LOG_FILE="dns.out"
 TEST_SCRIPT="test.sh"
 

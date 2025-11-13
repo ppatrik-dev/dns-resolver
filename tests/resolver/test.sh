@@ -42,7 +42,7 @@ run_dns_program() {
   local upstream="$1"
 
   # Start DNS in background
-  ../../dns -s "$upstream" -p "$PORT" -f domains.log >"dns$((total + 1)).log" 2>&1 &
+  ../../dns -s "$upstream" -p "$PORT" -f domains.log -v>"dns$((total + 1)).log" 2>&1 &
   local dns_pid=$!
 
   # Wait for it to start
