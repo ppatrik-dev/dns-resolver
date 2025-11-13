@@ -20,6 +20,8 @@ class Resolver {
 private:
     const Options m_opts;
     const Trie m_trie;
+
+    bool m_verbose_mode;
     
     std::string m_server_ip;
     uint16_t m_port;    
@@ -66,13 +68,11 @@ private:
     QueryMap m_pending_queries;
 
 public:
-    
-public:
     Resolver(int argc, char **argv)
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())),
-          m_port(m_opts.get_port()), m_server_ip_version(IPv4),
-          m_resolve_ipv6(m_opts.get_ip() == IP_V6), m_id_counter(1),
-          m_filtered_counter(0), m_request_counter(0),
+          m_verbose_mode(m_opts.get_verbose()), m_port(m_opts.get_port()), 
+          m_server_ip_version(IPv4), m_resolve_ipv6(m_opts.get_ip() == IP_V6), 
+          m_id_counter(1), m_filtered_counter(0), m_request_counter(0),
           m_res_addr{}, m_res_addr6{}, m_server_addr{},
           m_sock_ipv4(-1), m_sock_ipv6(-1), m_sock_server(-1)
         {
@@ -115,6 +115,10 @@ public:
                      const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
 
     bool auth_server(const sockaddr_storage &sender_addr) const;
+
+    bool get_verbose_mode() const {
+        return m_verbose_mode;
+    }
 };
 
 #endif

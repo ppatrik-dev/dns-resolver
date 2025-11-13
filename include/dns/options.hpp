@@ -15,6 +15,7 @@
 #define PORT_OPT      'p'
 #define FILE_OPT      'f'
 #define IP_OPT        'i'
+#define VERBOSE_OPT   'v'  
 
 #define OPTION_SUCCESS 0
 #define OPTION_ERROR   1
@@ -31,9 +32,10 @@ private:
     uint16_t m_port;
     std::string m_file;
     unsigned int m_ip;
+    bool m_verbose;
 
 public:
-    Options(int argc, char **argv): m_port(53), m_ip(4) {
+    Options(int argc, char **argv): m_port(53), m_ip(4), m_verbose(false) {
         parse(argc, argv);
     }
 
@@ -60,6 +62,10 @@ public:
 
     int get_ip() const {
         return m_ip;
+    }
+
+    bool get_verbose() const {
+        return m_verbose;
     }
 };
 

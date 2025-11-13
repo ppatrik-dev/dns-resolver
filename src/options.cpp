@@ -16,7 +16,7 @@ void Options::parse(int argc, char **argv) {
 
     int opt = 0;
 
-    while ((opt = getopt(argc, argv, ":s:p:f:i:")) != -1) {
+    while ((opt = getopt(argc, argv, ":s:p:f:i:v")) != -1) {
         switch(opt) {
             case TARGET_OPT:
                 check_option_value(optarg, opt);
@@ -36,6 +36,10 @@ void Options::parse(int argc, char **argv) {
             case IP_OPT:
                 check_option_value(optarg, opt);
                 m_ip = parse_ip_version(optarg);
+                break;
+
+            case VERBOSE_OPT:
+                m_verbose = true;
                 break;
 
             case ':':

@@ -118,7 +118,7 @@ bool Trie::is_blocked(const std::string &domain_name) const {
 
 void Trie::print_tree(Node* node, int level) const {
     g_node_counter++;
-    if (!Logger::debug_enabled) return;
+    if (!Logger::debug_mode) return;
 
     for (const auto& pair : node->children) {
         for (int i = 0; i < level; ++i) {

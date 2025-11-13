@@ -12,10 +12,11 @@
 #include "../include/exceptions/network_exception.hpp"
 
 int main(int argc, char **argv) {
-    Logger::debug_enabled = true;
-
     try {
         Resolver resolver(argc, argv);
+        
+        Logger::verbose_mode = resolver.get_verbose_mode();
+
         resolver.listen();
     }
     catch (const OptionException &e) {

@@ -12,11 +12,12 @@
 
 class Logger {
 public:
-    inline static bool debug_enabled = false;
+    inline static bool debug_mode = false;
+    inline static bool verbose_mode = false;
 
 public:
     inline static void debug(const std::string &msg) {
-        if (debug_enabled) std::cout << "[DEBUG] " << msg << std::endl;
+        if (debug_mode) std::cout << "[DEBUG] " << msg << std::endl;
     }
 
     inline static void warning(const std::string &msg) {
@@ -28,7 +29,7 @@ public:
     }
 
     inline static void info(const std::string &msg) {
-        std::cout << "[INFO] " << msg << std::endl;
+        if (verbose_mode) std::cout << "[INFO] " << msg << std::endl;
     }
 };
 
