@@ -50,8 +50,13 @@ void Resolver::listen() {
         int ret = select(maxfd + 1, &fds, nullptr, nullptr, &tv);
 
         if (ret < 0) {
-            Logger::error(std::strerror(errno));
-            continue;
+            if (errno == EINTR) {
+                Logger::warning(std::strerror(errno));
+                break;
+            }
+            else {
+                throw NetworkException(std::strerror(errno));
+            }
         }
         
         if (ret == 0) {
