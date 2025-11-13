@@ -5,6 +5,7 @@
 
 SERVER=${1:-127.0.0.1}
 PORT=${2:-54321}
+FILE="domains.log"
 UPSTREAM="8.8.8.8"
 DOMAIN="google.com"
 OPTIONS="+noedns +nodnssec"
@@ -39,10 +40,18 @@ pass=0
 fail=0
 
 run_dns_program() {
-  local upstream="$1"
+  local upstream="${1:-$UPSTREAM}"
+  local file="${2:-$FILE}"
+  local valgrind="${3:-}"
+
+  local cmd="../../dns"
+
+  if [[ -n "$valgrind" ]]; then
+    cmd="$valgrind $cmd"
+  fi
 
   # Start DNS in background
-  ../../dns -s "$upstream" -p "$PORT" -f domains.log -v>"dns$((total + 1)).log" 2>&1 &
+  $cmd -s "$upstream" -p "$PORT" -f $file -v > "dns$((total + 1)).out" 2>&1 &
   local dns_pid=$!
 
   # Wait for it to start
@@ -121,7 +130,7 @@ concurent_queries_test() {
   local pids=()
   local failures=0
 
-  run_dns_program "$UPSTREAM"
+  run_dns_program "$UPSTREAM" "$FILE"
 
   # Run each query in the background
   for domain in "${domains[@]}"; do
@@ -152,12 +161,43 @@ concurent_queries_test() {
   stop_dns_program $DNS_PID
 }
 
+large_domains_log_test() {
+  local name="LARGE_DOMAINS_LOG"
+  local domain="google.com"
+  local expected="NOERROR"
+
+  run_dns_program "$UPSTREAM" "large.log"
+
+  status=$(get_status "$domain" "$SERVER" "")
+
+  print_result "$name" "$domain" "$status" "$expected"
+
+  stop_dns_program $DNS_PID
+}
+
+memory_leaks_test() {
+  local name="MEMORY_LEAKS"
+  local domain="google.com"
+  local valgrind_cmd="valgrind --leak-check=full"
+
+  run_dns_program "$UPSTREAM" "$FILE" "$valgrind_cmd"
+
+  stop_dns_program $DNS_PID
+
+  if grep -q "definitely lost: 0 bytes in 0 blocks" "dns$((total + 1)).out" && \
+     grep -q "indirectly lost: 0 bytes in 0 blocks" "dns$((total + 1)).out"; then
+    print_result "$name" "$domain" "NO_LEAKS" "NO_LEAKS"
+  else
+    print_result "$name" "$domain" "LEAKS_FOUND" "NO_LEAKS"
+  fi
+}
+
 ## Test resolver
 echo -e "${BLUE}[*] Testing resolver functionality${RESET}"
 for test in "${RESOLVER_TESTS[@]}"; do
   IFS=',' read -r name server upstream domain options expected <<< "$test"
 
-  run_dns_program "$upstream"
+  run_dns_program "$upstream" "$FILE"
 
   status=$(get_status "$domain" "$server" "$options")
   print_result "$name" "$domain" "$status" "$expected"
@@ -166,6 +206,10 @@ for test in "${RESOLVER_TESTS[@]}"; do
 done
 
 concurent_queries_test
+
+large_domains_log_test
+
+memory_leaks_test
 
 echo
 
