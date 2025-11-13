@@ -15,6 +15,7 @@
 #define PORT_OPT      'p'
 #define FILE_OPT      'f'
 #define IP_OPT        'i'
+#define DEBUG_OPT     'd'
 #define VERBOSE_OPT   'v'  
 
 #define OPTION_SUCCESS 0
@@ -32,10 +33,13 @@ private:
     uint16_t m_port;
     std::string m_file;
     unsigned int m_ip;
+    bool m_debug;
     bool m_verbose;
 
 public:
-    Options(int argc, char **argv): m_port(53), m_ip(4), m_verbose(false) {
+    Options(int argc, char **argv): 
+            m_port(53), m_ip(4), m_debug(false), m_verbose(false) {
+                
         parse(argc, argv);
     }
 
@@ -62,6 +66,10 @@ public:
 
     int get_ip() const {
         return m_ip;
+    }
+
+    bool get_debug() const {
+        return m_debug;
     }
 
     bool get_verbose() const {

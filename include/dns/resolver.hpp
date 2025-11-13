@@ -20,8 +20,6 @@ class Resolver {
 private:
     const Options m_opts;
     const Trie m_trie;
-
-    bool m_verbose_mode;
     
     std::string m_server_ip;
     uint16_t m_port;    
@@ -70,9 +68,9 @@ private:
 public:
     Resolver(int argc, char **argv)
         : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())),
-          m_verbose_mode(m_opts.get_verbose()), m_port(m_opts.get_port()), 
-          m_server_ip_version(IPv4), m_resolve_ipv6(m_opts.get_ip() == IP_V6), 
-          m_id_counter(1), m_filtered_counter(0), m_request_counter(0),
+          m_port(m_opts.get_port()), m_server_ip_version(IPv4), 
+          m_resolve_ipv6(m_opts.get_ip() == IP_V6), m_id_counter(1), 
+          m_filtered_counter(0), m_request_counter(0),
           m_res_addr{}, m_res_addr6{}, m_server_addr{},
           m_sock_ipv4(-1), m_sock_ipv6(-1), m_sock_server(-1)
         {
@@ -87,13 +85,14 @@ public:
         if (m_sock_server >= 0) close(m_sock_server);
     }
 
+public:
+    void listen();
+    
 protected:
     void resolve_server_address();
     void create_server_addr_and_socket();
     void create_and_bind_resolver_socket();
 
-public:
-    void listen();
     void check_pending_queries();
     void read_and_process(int sockfd, Message::message_type msg_type);
 
@@ -115,10 +114,6 @@ public:
                      const sockaddr_storage &dest_addr, socklen_t dest_addr_len) const;
 
     bool auth_server(const sockaddr_storage &sender_addr) const;
-
-    bool get_verbose_mode() const {
-        return m_verbose_mode;
-    }
 };
 
 #endif

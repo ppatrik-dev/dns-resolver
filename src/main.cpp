@@ -15,8 +15,6 @@ int main(int argc, char **argv) {
     try {
         Resolver resolver(argc, argv);
         
-        Logger::verbose_mode = resolver.get_verbose_mode();
-
         resolver.listen();
     }
     catch (const OptionException &e) {

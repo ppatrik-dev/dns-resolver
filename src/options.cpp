@@ -5,6 +5,7 @@
  */
 
 #include "../include/dns/options.hpp"
+#include "../logger.hpp"
 #include "../include/exceptions/option_exception.hpp"
 #include <iostream>
 #include <string>
@@ -16,7 +17,7 @@ void Options::parse(int argc, char **argv) {
 
     int opt = 0;
 
-    while ((opt = getopt(argc, argv, ":s:p:f:i:v")) != -1) {
+    while ((opt = getopt(argc, argv, ":s:p:f:i:dv")) != -1) {
         switch(opt) {
             case TARGET_OPT:
                 check_option_value(optarg, opt);
@@ -36,6 +37,10 @@ void Options::parse(int argc, char **argv) {
             case IP_OPT:
                 check_option_value(optarg, opt);
                 m_ip = parse_ip_version(optarg);
+                break;
+
+            case DEBUG_OPT:
+                m_debug = true;
                 break;
 
             case VERBOSE_OPT:
@@ -64,6 +69,9 @@ void Options::parse(int argc, char **argv) {
     if (m_file.empty()) {
         throw OptionException("File name not specified");
     }
+
+    Logger::debug_mode = m_debug;
+    Logger::verbose_mode = m_verbose;
 }
 
 void Options::check_option_value(char *optarg, int optopt) const {

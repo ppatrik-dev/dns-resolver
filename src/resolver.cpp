@@ -195,7 +195,7 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
     }
     else {
         bool filtered;
-
+        
         try {
             filtered = m_trie.is_blocked(query->get_domain_name());
         }
@@ -217,6 +217,8 @@ void Resolver::process_query(int sockfd, uint8_t* buffer, size_t buffer_len,
             m_filtered_counter++;
         }
         else {
+            query->print();
+
             uint16_t txid = query->get_id();
             query->set_id(m_id_counter);
             
