@@ -12,6 +12,7 @@ SERVER=127.0.0.1
 PORT=54321
 BIN="../../dns"
 DNS_CMD="$BIN -s 8.8.8.8 -p $PORT -f domains.log -v"
+DNS_PID=""
 LOG_FILE="dns.out"
 TEST_SCRIPT="test.sh"
 
@@ -33,19 +34,42 @@ echo "============================================================"
 run_dns_program() {
     # Start DNS server in background and log output
     $DNS_CMD >"$LOG_FILE" 2>&1 &
-    DNS_PID=$!
-
-    # Clean up on exit or Ctrl+C
-    trap 'kill $DNS_PID 2>/dev/null; wait $DNS_PID 2>/dev/null; exit' INT TERM EXIT
+    local dns_pid=$!
 
     # Wait for startup
-    sleep 2
+    sleep 1
 
     # Verify DNS process is running
-    if ! ps -p "$DNS_PID" >/dev/null 2>&1; then
+    if ! ps -p "$dns_pid" >/dev/null 2>&1; then
         echo "Failed to start DNS server. Check $LOG_FILE for details."
         exit 1
     fi
+
+    DNS_PID=$dns_pid
+}
+
+stop_dns_program() {
+  local pid="$1"
+  if [[ -n "$pid" ]] && ps -p "$pid" >/dev/null 2>&1; then
+    kill "$pid" 2>/dev/null
+
+    # Wait up to 5 seconds for it to exit
+    for i in {1..5}; do
+      if ! ps -p "$pid" >/dev/null 2>&1; then
+        break
+      fi
+      sleep 1
+    done
+
+    # Force kill if still running
+    if ps -p "$pid" >/dev/null 2>&1; then
+      echo "Process $pid did not exit, sending SIGKILL..."
+      kill -9 "$pid" 2>/dev/null
+    fi
+
+    # Ensure PID is reaped
+    wait "$pid" 2>/dev/null || true
+  fi
 }
 
 run_test_suite() {
@@ -64,6 +88,10 @@ run_test_suite() {
     else
     echo "Test script not found or not executable: $test_script"
     TEST_STATUS=1
+    fi
+
+    if [[ "$test_suite" != "resolver" ]]; then
+        stop_dns_program $DNS_PID
     fi
 }
 

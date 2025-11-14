@@ -41,7 +41,7 @@ QUESTION_TESTS=(
   "QTYPE_AAAA,${HEADER}00001C0001,NOTIMP"
   "LABEL_OVER_63B,${HEADER}40$(printf '41%.0s' {1..64})00${QUESTION},FORMERR"
   "QNAME_OVER_255B,${HEADER}${QNAME_OVER_255}${QUESTION},FORMERR"
-  "TRUNCATED,${HEADER}03$(echo -n 'abc' | xxd -p)00,FORMERR"
+  "TRUNCATED,${HEADER}03$(perl -e 'print unpack("H*", "abc")')00,FORMERR"
   "NO_QUESTION,${HEADER},FORMERR"
   "NO_QTYPE,${HEADER}0361626300,FORMERR"
   "NO_QCLASS,${HEADER}03616263000001,FORMERR"
@@ -58,7 +58,7 @@ send_hex() {
     local hex="$1"
     local label="$2"
     echo "=== $label ==="
-    echo "$hex" | xxd -r -p | nc -u -w1 -q1 "$IP" "$PORT" | hexdump -v -e '/1 "%02X"'
+    perl -e "print pack('H*', '$hex')" | nc -u -w1 -q1 "$IP" "$PORT" | hexdump -v -e '/1 "%02X"'
     echo -e "\n"
 }
 
@@ -79,7 +79,7 @@ test_packet() {
     local expected=$3
 
     # Send packet and capture response
-    response=$(echo "$hex" | xxd -r -p | nc -u -w1 "$SERVER" "$PORT" | hexdump -v -e '/1 "%02X"' | tr -d ' \n\r')
+    response=$(perl -e "print pack('H*', '$hex')" | nc -u -w1 "$SERVER" "$PORT" | hexdump -v -e '/1 "%02X"' | tr -d ' \n\r')
 
     if [[ -z "$response" ]]; then
         echo "$name → no response received"
