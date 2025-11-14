@@ -25,7 +25,11 @@ $(BUILDDIR)/%.o: $(SRCDIR)/%.cpp | $(BUILDDIR)
 
 -include $(DEPS)
 
-.PHONY: test clean
+.PHONY: rebuild test clean
+
+rebuild:
+	$(MAKE) clean
+	$(MAKE) $(TARGET)
 
 test: $(TARGET)
 	@cd tests && ./test.sh
