@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # DNS Trie Test Suite Script
 # Usage: ./test.sh [DNS_IP] [DNS_PORT]
 # Example: ./test.sh 127.0.0.1 54321

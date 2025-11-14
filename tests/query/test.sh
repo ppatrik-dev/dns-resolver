@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # DNS Query Test Suite Script
 # Usage: ./test.sh [DNS_IP] [DNS_PORT]
 # Example: ./test.sh 127.0.0.1 54321
@@ -49,7 +49,7 @@ QUESTION_TESTS=(
   "INVALID_QCLASS,${HEADER}036162630000019999,FORMERR"
 )
 
-#!/bin/bash
+#!/usr/bin/env bash
 IP="127.0.0.1"
 PORT="54321"
 

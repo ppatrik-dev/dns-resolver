@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # DNS Test Runner
 # Usage: ./test.sh trie query resolver
 # For each test suite it will:
