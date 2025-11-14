@@ -54,7 +54,6 @@ private:
         sockaddr_storage client_addr;
         socklen_t client_addr_len;
         std::unique_ptr<Query> query_ptr;
-        std::vector<uint8_t> query_buffer;
         std::chrono::steady_clock::time_point timestamp;
         int retry_count;
     };
