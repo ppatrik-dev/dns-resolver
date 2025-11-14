@@ -29,7 +29,7 @@ $(BUILDDIR)/%.o: $(SRCDIR)/%.cpp | $(BUILDDIR)
 
 rebuild:
 	$(MAKE) clean
-	$(MAKE) $(TARGET)
+	$(MAKE)
 
 test: $(TARGET)
 	@cd tests && ./test.sh
