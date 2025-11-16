@@ -1,0 +1,142 @@
+% ISA Project - Documentation
+
+\documentclass[11pt]{article}
+\usepackage[a4paper, text={17cm, 24cm}, left=2cm, top=3cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[slovak]{babel}
+\usepackage{courier}
+\usepackage[backend=biber,style=iso-numeric]{biblatex}
+\addbibresource{dokumentacia.bib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{graphicx}
+\usepackage{svg}
+
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{titlepage}
+    \begin{center}
+        \Huge\textsc{Vysoké učenie technické v Brne}\\
+        \huge\textsc{Fakulta informačných technógií}\\
+        \vspace{\stretch{0.382}}
+        \LARGE Dokumentácia projektu k predmetu ISA\\
+        \huge \textbf{Filtrujúci DNS resolver}\\
+        \vspace{\stretch{0.618}}
+    \end{center}
+    \Large \today \hfill Patrik Procházka \smallskip (xprochp00)
+
+\end{titlepage}
+
+\tableofcontents
+
+\newpage
+
+\section{Úvod}
+
+\subsection{Popis projektu}
+Projekt implementuje \textsc{DNS} \textit{resolver} s filtrovaním blokovaných domén. Program prijíma prichádzajúce \textsc{DNS} dopyty od klientov, skontroluje dopytované doménové meno podľa zoznamu blokovaných domén. Ak ide o povolenú doménu prepošle dopyt na špecifikovaný \textsc{DNS} server a vráti klientovi danú odpoveď, v opačnom prípade oznámi klientovi o vyfiltrovní domény.
+
+\subsection{Teória}
+\cite{rfc1034}
+\cite{rfc1035}
+\newpage
+
+\section{Implementácia}
+\subsection{Technické informácie}
+Program bol implementovaný v jazyku \texttt{C++} podľa štandardu \textsc{ISO/IEC 14882} vo verzii 17. Program bol vyvíjaný v operačnom systéme Ubuntu 24.04.3 \textsc{LTS}. Program bol otestovaný aj na systémoch Devuan 5 (\texttt{merlin}) a FreeBSD 14.3 (\texttt{eva}).
+
+Preklad priebieha pomocou programu \texttt{Make}. Súbor \texttt{Makefile} obsahuje \textit{wrapper} pre \textsc{GNU} \texttt{Make}, z dôvodu funkčnosti prekladu na \textsc{BSD} systémoch, na ktorých sa štandardne používa \textsc{BSD} \texttt{Make}.
+
+\subsection{Objektový návrh}
+Program bol implementovaný pomocou Objektovo orientovaného programovania (\textsc{OOP}).
+Na diagrame tried (obr. \ref{fig:class-diagram}) sú zobrazené jednotlivé triedy a vzťahy medzi nimi.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\linewidth]{class-diagram.pdf}
+    \caption{Diagram tried}
+    \label{fig:class-diagram}
+\end{figure}
+
+\subsubsection{Options}
+\subsubsection{Trie}
+\subsubsection{Message}
+\subsubsection{Query}
+\subsubsection{Response}
+\subsubsection{Resolver}
+\subsubsection{Logger}
+\subsubsection{Exceptions}
+
+\newpage
+
+\section{Testovanie}
+Testovanie programu bolo rozdelené podľa troch hlavných logickȳch častí implementácie. Boli vytvorenē testovacie sady pre jednotlivé triedy \texttt{Query}, \texttt{Trie} a \texttt{Resolver}. Celá testovacia sada má celkom 50 testov, v rozložení 20, 20 a 10 testovacích scénarov. 
+
+Testy boli implementované v jazyku \texttt{bash}. Na testovanie funkčnosti programu bol využitý nástroj \texttt{dig} a program \texttt{wireshark}.
+
+Spustenie všetkých testov je možné zavolaním príkazu \texttt{make test} alebo spustením hlavného testovacieho scriptu \texttt{test.sh} v priečinku \texttt{tests}, prípadne je možné pomocou parametrov scriptu určiť, ktorē testovacie sady sa majū spustiť. 
+
+\subsection{Trieda Query}
+Testovacia sada je rozdelená na dve časti:
+\begin{enumerate}
+    \item Testovacie scenáre pre hlavičku \textsc{DNS} správy (trieda \texttt{Message}).
+    \begin{itemize}
+        \item \textsc{TOO\_SHORT} – hlavička správy kratšia ako 12 bajtov, výsledok \textsc{FORMERR}
+        \item \textsc{VALID} – korektná hlavička správy, výsledok \textsc{NOERROR}
+        \item \textsc{QR\_1} – správa je odpoveď namiesto dopytu, výsledok \textsc{FORMERR}
+        \item \textsc{OPCODE\_6} – neplatný operačný kód, výsledok \textsc{FORMERR}
+        \item \textsc{AA\_SET} – autoritatívny bit nastavený na 1, výsledok \textsc{FORMERR}
+        \item \textsc{TC\_SET} – \textit{truncation} bit nastavený na 1 (skrátená správa), výsledok \textsc{FORMERR}
+        \item \textsc{RCODE\_4} – nenulový návratový kód v dopyte, výsledok \textsc{FORMERR}
+        \item \textsc{RCODE\_7} – nedefinovaný návratový kód, výsledok \textsc{FORMERR}
+        \item \textsc{QDCOUNT\_0} – chýbajúca sekcia dopytu, výsledok \textsc{FORMERR}
+        \item \textsc{QDCOUNT\_2} – viac dopytov v správe, výsledok \textsc{NOTIMP}
+    \end{itemize}
+
+    \item Testovacie scenáre pre sekciu \textsc{DNS} otázky (trieda \texttt{Query}).
+    \begin{itemize}
+        \item \textsc{QTYPE\_A} – korektný dopyt typu \texttt{A}, výsledok \textsc{NOERROR}
+        \item \textsc{QTYPE\_AAAA} – korektný dopyt typu \texttt{AAAA}, výsledok \textsc{NOTIMP}
+        \item \textsc{LABEL\_OVER\_63B} – dĺžka časti mena presahuje 63 bajtov, výsledok \textsc{FORMERR}
+        \item \textsc{QNAME\_OVER\_255B} – celková dĺžka mena presahuje 255 bajtov, výsledok \textsc{FORMERR}
+        \item \textsc{TRUNCATED} – neúplné doménové meno, výsledok \textsc{FORMERR}
+        \item \textsc{NO\_QUESTION} – chýbajúca sekcia otázky, výsledok \textsc{FORMERR}
+        \item \textsc{NO\_QTYPE} – chýbajúce pole typu otázky, výsledok \textsc{FORMERR}
+        \item \textsc{NO\_QCLASS} – chýbajúce pole triedy otázky, výsledok \textsc{FORMERR}
+        \item \textsc{INVALID\_QTYPE} – neplatná hodnota typu otázky, výsledok \textsc{FORMERR}
+        \item \textsc{INVALID\_QCLASS} – neplatná hodnota triedy otázky, výsledok \textsc{FORMERR}
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Trieda Trie}
+Testovacia sada je rozdelená na nasledovné tri časti:
+\begin{itemize}
+    \item \textsc{BLOCKED} - 10 testovacích scenárov s blokovanými doménami
+    \item \textsc{ALLOWED} - 5 testovacích scenárov s povolenými doménami
+    \item \textsc{INVALID} - 5 testovacích scenárov s neplatnými doménami
+\end{itemize}
+
+\subsection{Trieda Resolver}
+Testovacia sada obsahuje nasledovné testovacie scenáre:
+\begin{enumerate}
+    \item \textsc{SERVER\_IPV4} – použitie \textit{upstream} servera s IPv4 adresou, výsledok \textsc{NOERROR}
+    \item \textsc{SERVER\_IPV6} – použitie \textit{upstream} servera s IPv6 adresou, výsledok \textsc{NOERROR}
+    \item \textsc{SERVER\_HOSTNAME} – použitie \textit{upstream} servera s \textit{hostname}, výsledok \textsc{NOERROR}
+    \item \textsc{SERVER\_TIMEOUT} – neodpovedajúci \textit{upstream} server (timeout), výsledok \textsc{SERVFAIL}
+    \item \textsc{CLIENT\_IPV6} – klientský dotaz prijatý cez IPv6, výsledok \textsc{NOERROR}
+    \item \textsc{EDNS\_AND\_DNSSEC} – dopyt obsahuje rozšírenia EDNS a DNSSEC, výsledok \textsc{NOERROR}
+    \item \textsc{FILTERED} – dopyt na doménu nachádzajúcu sa vo filtri, výsledok \textsc{NXDOMAIN}
+    \item \textsc{CONCURRENT\_QUERIES} - niekoľko súbežných dopytov, výsledok \textsc{NOERROR}
+    \item \textsc{LARGE\_DOMAINS\_LOG} - Skoro 3500 záznamov blokovaných domén, výsledok \textsc{NOERROR}
+    \item \textsc{MEMORY\_LEAKS} - správna práca s pamäťou, výsledok \textsc{NO\_LEAKS}
+\end{enumerate}
+
+\newpage
+\section{Bibliografia}
+
+\printbibliography
+
+\end{document}

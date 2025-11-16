@@ -1,0 +1,498 @@
+@startuml
+left to right direction
+
+
+
+
+/' Objects '/
+
+class Query {
+	+Query(const uint8_t* buf, size_t buf_len)
+	+Query(const Query& other)
+	+Query()
+	+parse() : Message::rcode_type {query}
+	#m_question : Question
+	+get_question() : Question&
+	+get_size() : size_t {query}
+	#m_additional_size : size_t
+	#m_question_size : size_t
+	#m_domain_name : std::string
+	+get_domain_name() : std::string& {query}
+	#m_additional_buffer : std::unique_ptr<uint8_t [ ]>
+	+create_buffer() : std::vector<uint8_t> {query}
+	+print() : void {query}
+}
+
+
+struct Query::Question {
+	+Question(const uint8_t* buf, size_t buf_len, std::string& name)
+	+Question(Question other)
+	+Question()
+	
+	+qname_ : uint8_t[]
+	+qname_length_ : size_t
+	+qtype_ : uint16_t
+	+qclass_ : uint16_t
+}
+
+
+
+
+
+/' Inheritance relationships '/
+Query --|> Message
+
+
+
+/' Aggregation relationships '/
+
+
+
+
+
+/' Nested objects '/
+
+Query +-- Query::Question
+
+
+
+
+
+
+
+
+
+
+/' Objects '/
+
+class Options {
+	+Options(int argc, char** argv)
+	+get_debug() : bool {query}
+	+get_verbose() : bool {query}
+	-m_debug : bool
+	-m_verbose : bool
+	+get_ip() : int {query}
+	-m_file : std::string
+	-m_server : std::string
+	+get_file() : std::string& {query}
+	+get_server() : std::string& {query}
+	+get_port() : uint16_t {query}
+	-m_port : uint16_t
+	-parse_ip_version(const std::string& ip_str) : uint16_t {query}
+	-parse_port_number(const std::string& port_str) : uint16_t {query}
+	-m_ip : unsigned int
+	-check_option_value(char* optarg, int optopt) : void {query}
+	-parse(int argc, char** argv) : void
+	-print_help_message() : void {query}
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+
+
+
+
+/' Nested objects '/
+
+
+
+
+
+
+
+
+/' Objects '/
+
+class Resolver {
+	+Resolver(int argc, char** argv)
+	+~Resolver()
+	+auth_server(const sockaddr_storage& sender_addr) : bool {query}
+	-m_resolve_ipv6 : bool
+	+search_query(uint16_t id, const_iterator iter) : bool {query}
+	+send_buffer(int sockfd, uint8_t* buffer, size_t buffer_len, const sockaddr_storage& dest_addr, socklen_t dest_addr_len) : bool {query}
+	+send_message(int sockfd, const Message* message, const sockaddr_storage& dest_addr, socklen_t dest_addr_len) : bool {query}
+	-m_opts : const Options
+	-m_trie : const Trie
+	-m_sock_ipv4 : int
+	-m_sock_ipv6 : int
+	-m_sock_server : int
+	-m_server_ip_version : ip_version
+	-m_server_addr_len : socklen_t
+	-{static} RETRY_COUNT : static constexpr int
+	-{static} TIMEOUT_MS : static constexpr int
+	-m_server_ip : std::string
+	-m_res_addr : struct sockaddr_in
+	-m_res_addr6 : struct sockaddr_in6
+	-m_server_addr : struct sockaddr_storage
+	-m_id_counter : uint16_t
+	-m_port : uint16_t
+	-m_filtered_counter : uint32_t
+	-m_request_counter : uint64_t
+	-m_pending_queries : unordered_map<uint16_t, QueryInfo>
+	+check_pending_queries() : void
+	#create_and_bind_resolver_socket() : void
+	#create_server_addr_and_socket() : void
+	+listen() : void
+	+process_query(int sockfd, uint8_t* buffer, size_t buffer_len, const sockaddr_storage& client_addr, socklen_t client_addr_len) : void
+	+process_response(uint8_t* const buffer, size_t buffer_len, const sockaddr_storage& server_addr) : void
+	+read_and_process(int sockfd, Message::message_type msg_type) : void
+	#resolve_server_address() : void
+}
+
+
+enum Resolver::ip_version {
+	IPv4
+	IPv6
+}
+
+
+struct Resolver::QueryInfo {
+	+retry_count : int
+	+sock_fd : int
+	+client_addr : sockaddr_storage
+	+client_addr_len : socklen_t
+	+timestamp : std::chrono::steady_clock::time_point
+	+query_ptr : std::unique_ptr<Query>
+	+query_buffer : std::vector<uint8_t>
+	+orig_txid : uint16_t
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+Resolver *-- Trie
+
+Resolver *-- Options
+
+
+
+
+/' Nested objects '/
+
+Resolver +-- Resolver::QueryInfo
+Resolver +-- Resolver::ip_version
+
+
+
+
+/' Objects '/
+
+class Response {
+	+Response(std::unique_ptr<Message>&& ptr, Message::rcode_type status)
+	+Response(std::unique_ptr<Message>&& ptr, Message::rcode_type status, uint16_t txid)
+	+get() : Message* {query}
+	-m_ptr : std::unique_ptr<Message>
+	+get_ptr() : std::unique_ptr<Message>&
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+Response o-- Message
+
+
+
+/' Nested objects '/
+
+
+
+
+
+
+
+
+
+/' Objects '/
+
+class Message {
+	+Message(const uint8_t* buf, size_t buf_len)
+	+Message(const Message& other)
+	+Message()
+	+~Message()
+	+{static} DOMAIN_SIZE : static constexpr int
+	+{static} HEADER_SIZE : static constexpr int
+	+{static} PACKET_SIZE : static constexpr int
+	#m_header : Header
+	#m_header_size : size_t
+	+get_header() : Header&
+	+parse() : Message::rcode_type {query}
+	+get_size() : size_t {query}
+	+get_id() : uint16_t {query}
+	+{static} get_txid(const uint8_t* buffer, size_t buffer_len) : uint16_t
+	+{static} get_type(const uint8_t* buffer) : uint8_t
+	+print() : void {query}
+	+create_buffer() : std::vector<uint8_t> {query}
+}
+
+
+enum Message::message_type {
+	QUERY
+	RESPONSE
+}
+
+
+enum Message::rcode_type {
+	FORMERR
+	NOERROR
+	NOTAUTH
+	NOTIMP
+	NOTZONE
+	NXDOMAIN
+	REFUSED
+	SERVFAIL
+	XRRSET
+	YXDOMAIN
+}
+
+
+
+struct Message::Header {
+	+Header(const uint8_t* buf, size_t buf_len)
+	+Header(Header other)
+	+Header()
+
+	+ancount_ : uint16_t
+	+arcount_ : uint16_t
+	+flags_ : uint16_t
+	+id_ : uint16_t
+	+nscount_ : uint16_t
+	+qdcount_ : uint16_t
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+
+
+
+
+/' Nested objects '/
+
+Message +-- Message::Header
+Message +-- Message::message_type
+Message +-- Message::rcode_type
+
+
+
+/' Objects '/
+
+class Trie {
+	+Trie(const std::string& filename)
+	+is_blocked(const std::string& domain_name) : bool {query}
+	+{static} parse_domain(const std::string& domain_name, std::vector<std::string>& domain_subs) : bool
+	-{static} domain_regex : static std::regex
+	-{static} add_dot(const std::string& domain_name) : std::string
+	-{static} to_lower(const std::string& domain_name) : std::string
+	-m_root : std::unique_ptr<Node>
+	-m_line_counter : unsigned long
+	-add_domain(const std::string& domain_name) : void
+	-clear_domain(Node node) : void
+	-print_tree(Node node, int level) : void {query}
+}
+
+
+struct Trie::Node {
+	+blocked : bool
+	+children : std::unordered_map<std::string, std::unique_ptr<Node>>
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+
+
+
+
+/' Nested objects '/
+
+Trie +-- Trie::Node
+
+
+
+
+/' Objects '/
+
+exception BufferException {
+	+BufferException(const std::string& msg)
+}
+
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+
+
+
+
+/' Nested objects '/
+
+
+
+
+
+
+
+
+
+/' Objects '/
+
+
+exception OptionException {
+	+OptionException(const std::string& msg)
+}
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+
+
+
+
+/' Nested objects '/
+
+
+
+
+/' Objects '/
+
+
+exception NetworkException {
+	+NetworkException(const std::string& msg)
+}
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+
+
+
+
+/' Nested objects '/
+
+
+
+
+
+/' Objects '/
+
+
+exception DomainException {
+	+DomainException(const std::string& msg)
+}
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+
+
+
+
+/' Nested objects '/
+
+
+
+
+
+/' Objects '/
+
+class Logger {
+	+{static} debug_mode : inline static bool
+	+{static} verbose_mode : inline static bool
+	+{static} debug(const std::string& msg) : void
+	+{static} error(const std::string& msg) : void
+	+{static} info(const std::string& msg) : void
+	+{static} warning(const std::string& msg) : void
+}
+
+
+
+
+
+
+/' Inheritance relationships '/
+
+
+
+
+/' Aggregation relationships '/
+
+
+
+
+
+/' Nested objects '/
+
+
+
+
+
+
+@enduml
