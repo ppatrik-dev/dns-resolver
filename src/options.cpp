@@ -8,16 +8,32 @@
 #include "../logger.hpp"
 #include "../include/exceptions/option_exception.hpp"
 #include <iostream>
+#include <cstdlib>
 #include <string>
 
-void Options::parse(int argc, char **argv) {
-    if (argc < 5) {
-        throw OptionException("Required options not specified");
-    }
+void Options::print_help_message() const {
+    std::cout << "DNS Resolver with Domain Filtering\n\n";
 
+    std::cout << "Usage:\n";
+    std::cout << "  " << "./dns -s server [-p port] -f filter_file [-i 4|6] [-d] [-v] [-h]\n\n";
+
+    std::cout << "Program options:\n";
+    std::cout << "  -s server       Specify the upstream DNS server to forward allowed queries\n";
+    std::cout << "  -p port         Optional. Resolver listening port (default: 53)\n";
+    std::cout << "  -f filter_file  Path to the file containing blocked domains\n";
+    std::cout << "  -i 4|6          Optional. Force IP version for queries: 4 for IPv4, 6 for IPv6\n";
+    std::cout << "  -d              Optional. Enable debug mode (prints detailed debug info)\n";
+    std::cout << "  -v              Optional. Enable verbose logging (prints query processing info)\n";
+    std::cout << "  -h              Show this help message\n\n";
+
+    std::cout << "Example:\n";
+    std::cout << "  " << "./dns -s 8.8.8.8 -p 5353 -f blocked_domains.txt\n\n";
+}
+
+void Options::parse(int argc, char **argv) {
     int opt = 0;
 
-    while ((opt = getopt(argc, argv, ":s:p:f:i:dv")) != -1) {
+    while ((opt = getopt(argc, argv, ":s:p:f:i:dvh")) != -1) {
         switch(opt) {
             case TARGET_OPT:
                 check_option_value(optarg, opt);
@@ -46,6 +62,10 @@ void Options::parse(int argc, char **argv) {
             case VERBOSE_OPT:
                 m_verbose = true;
                 break;
+
+            case HELP_OPT:
+                print_help_message();
+                std::exit(0);
 
             case ':':
                 throw OptionException("Missing argument for option -" +

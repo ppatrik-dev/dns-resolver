@@ -27,6 +27,7 @@
 #define IP_OPT        'i'
 #define DEBUG_OPT     'd'
 #define VERBOSE_OPT   'v'  
+#define HELP_OPT      'h'
 
 /**
  * @def OPTION_SUCCESS
@@ -141,6 +142,11 @@ private:
      * @throws OptionException If required parameter is missing.
      */
     void check_option_value(char *optarg, int optopt) const;
+
+    /**
+     * @brief Prints the help message and exits the program with code 0
+     */
+    void print_help_message() const;
 
 public:
     /** 
