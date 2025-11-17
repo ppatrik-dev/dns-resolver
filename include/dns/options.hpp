@@ -25,6 +25,8 @@
 #define PORT_OPT      'p'
 #define FILE_OPT      'f'
 #define IP_OPT        'i'
+#define RETRY_OPT     'r'
+#define TIMEOUT_OPT   't'
 #define DEBUG_OPT     'd'
 #define VERBOSE_OPT   'v'  
 #define HELP_OPT      'h'
@@ -62,8 +64,8 @@
  *
  * The Options class is responsible for parsing command-line arguments and
  * setting the resulting configuration values used by the program.
- * Options include server address, port number, IP version, filter file,
- * debugging mode, and verbose output setting.
+ * Options include server address, port number, filter file, IP version,
+ * retry and timeout number, debugging mode, and verbose output setting.
  */
 class Options {
 private:
@@ -71,6 +73,8 @@ private:
     uint16_t m_port;
     std::string m_file;
     unsigned int m_ip;
+    uint16_t m_retry;
+    uint16_t m_timeout;
     bool m_debug;
     bool m_verbose;
 
@@ -81,6 +85,8 @@ public:
      * Initializes default values for runtime configuration:
      *   - port = 53
      *   - IPv4 mode
+     *   - retry = 1
+     *   - timeout = 500
      *   - debug disabled
      *   - verbose disabled
      *
@@ -93,7 +99,8 @@ public:
      * @throws OptionException If invalid or unsupported arguments are encountered.
      */
     Options(int argc, char **argv): 
-            m_port(53), m_ip(4), m_debug(false), m_verbose(false) {
+            m_port(53), m_ip(4), m_retry(1), m_timeout(500), 
+            m_debug(false), m_verbose(false) {
     
         parse(argc, argv);
     }
@@ -121,6 +128,34 @@ private:
      * @throws OptionException If the string is not a valid numeric port.
      */
     uint16_t parse_port_number(const std::string &port_str) const;
+
+    /**
+     * @brief Parses a retry count value from a string.
+     *
+     * Converts a numeric string to a integer representing
+     * the number of retry attempts. Throws OptionException if the value is
+     * invalid, negative, non-numeric, or exceeds allowable range.
+     *
+     * @param retry_str String containing the retry count to parse.
+     * @return Parsed retry count as int.
+     *
+     * @throws OptionException if parsing fails or value is out of range.
+     */
+    int parse_retry_number(const std::string &retry_str) const;
+
+    /**
+     * @brief Parses a timeout duration from a string.
+     *
+     * Converts a numeric string to a integer representing
+     * the timeout duration in milliseconds. Throws OptionException if the
+     * value is invalid, negative, non-numeric, or exceeds limits.
+     *
+     * @param timeout_str String containing the timeout value to parse.
+     * @return Parsed timeout duration as int (milliseconds).
+     *
+     * @throws OptionException if parsing fails or value is out of range.
+     */
+    int parse_timeout_number(const std::string &timeout_str) const;
 
     /**
      * @brief Validates and converts an IP version string ("4" or "6").
@@ -174,6 +209,14 @@ public:
      */
     int get_ip() const {
         return m_ip;
+    }
+
+    int get_retry() const {
+        return m_retry;
+    }
+
+    int get_timeout() const {
+        return m_timeout;
     }
 
     /** 

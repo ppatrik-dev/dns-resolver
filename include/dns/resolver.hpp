@@ -30,7 +30,10 @@ private:
     const Trie m_trie;
     
     std::string m_server_ip;
-    uint16_t m_port;    
+    uint16_t m_port; 
+    
+    int m_retry_count;
+    int m_timeout;
 
     /**
      * @enum ip_version
@@ -56,18 +59,6 @@ private:
     int m_sock_ipv4;
     int m_sock_ipv6;
     int m_sock_server;
-
-    /**
-     * @brief Number of times a DNS query will be retried on failure.
-     */
-    static constexpr int RETRY_COUNT{1};
-
-    /**
-     * @brief Timeout for a DNS query in milliseconds.
-     *
-     * This is the duration the Resolver waits for a response before retrying or failing.
-     */
-    static constexpr int TIMEOUT_MS{500};
 
     /**
      * @struct QueryInfo
@@ -113,8 +104,9 @@ public:
      *       - Binds the resolver socket(s) for incoming queries.
      */
     Resolver(int argc, char **argv)
-        : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())),
-          m_port(m_opts.get_port()), m_server_ip_version(IPv4), 
+        : m_opts(Options(argc, argv)), m_trie(Trie(m_opts.get_file())), 
+          m_port(m_opts.get_port()), m_retry_count(m_opts.get_retry()), 
+          m_timeout(m_opts.get_timeout()), m_server_ip_version(IPv4), 
           m_resolve_ipv6(m_opts.get_ip() == IP_V6), m_id_counter(1), 
           m_filtered_counter(0), m_request_counter(0),
           m_res_addr{}, m_res_addr6{}, m_server_addr{},

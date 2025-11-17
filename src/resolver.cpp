@@ -92,8 +92,8 @@ void Resolver::check_pending_queries() {
         auto now = steady_clock::now();
         auto elapsed_ms = duration_cast<milliseconds>(now - query_info.timestamp);
 
-        if (elapsed_ms > milliseconds(TIMEOUT_MS)) {
-            if (query_info.retry_count < RETRY_COUNT) {
+        if (elapsed_ms > milliseconds(m_timeout)) {
+            if (query_info.retry_count < m_retry_count) {
                 send_message(m_sock_server, query.get(), m_server_addr, m_server_addr_len);
                 
                 query_info.retry_count++;
@@ -141,13 +141,6 @@ void Resolver::read_and_process(int sockfd, Message::message_type msg_type) {
         }
 
         packet_buffer[bytes_received] = '\0';
-
-        // if (bytes_received < Message::HEADER_SIZE) {
-        //     Logger::warning("Received only " + std::to_string(bytes_received) +
-        //                     " bytes, DNS header size is " + 
-        //                     std::to_string(Message::HEADER_SIZE) + " bytes");
-        //     continue;
-        // }
 
         switch (msg_type) {
             case Message::QUERY:

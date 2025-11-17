@@ -33,7 +33,7 @@ void Options::print_help_message() const {
 void Options::parse(int argc, char **argv) {
     int opt = 0;
 
-    while ((opt = getopt(argc, argv, ":s:p:f:i:dvh")) != -1) {
+    while ((opt = getopt(argc, argv, ":s:p:f:i:r:t:dvh")) != -1) {
         switch(opt) {
             case TARGET_OPT:
                 check_option_value(optarg, opt);
@@ -53,6 +53,16 @@ void Options::parse(int argc, char **argv) {
             case IP_OPT:
                 check_option_value(optarg, opt);
                 m_ip = parse_ip_version(optarg);
+                break;
+
+            case RETRY_OPT:
+                check_option_value(optarg, opt);
+                m_retry = parse_retry_number(optarg);
+                break;
+
+            case TIMEOUT_OPT:
+                check_option_value(optarg, opt);
+                m_timeout = parse_timeout_number(optarg);
                 break;
 
             case DEBUG_OPT:
@@ -95,12 +105,42 @@ void Options::parse(int argc, char **argv) {
 }
 
 void Options::check_option_value(char *optarg, int optopt) const {
-        std::string option(1, static_cast<char>(optopt));
+    std::string option(1, static_cast<char>(optopt));
 
-        if (!optarg || optarg[0] == '-') {
-            throw OptionException("Argument for -" + option + " unspecified");
-        }
+    if (!optarg || optarg[0] == '-') {
+        throw OptionException("Argument for -" + option + " unspecified");
     }
+}
+    
+int Options::parse_retry_number(const std::string &retry_str) const {
+    try {
+        int retry = std::stoi(retry_str);
+
+        if (retry < 0 || retry > 5) {
+            throw OptionException("retry must be number in range 0 to 5 ");
+        }
+
+        return retry;
+    }
+    catch (const std::invalid_argument &e) {
+        throw OptionException("Invalid or missing retry number specified");
+    }
+}
+
+int Options::parse_timeout_number(const std::string &timeout_str) const {
+    try {
+        int timeout = std::stoi(timeout_str);
+
+        if (timeout < 500 || timeout > 5000) {
+            throw OptionException("Timeout must be number in range 500 to 5000 ms");
+        }
+
+        return timeout;
+    }
+    catch (const std::invalid_argument &e) {
+        throw OptionException("Invalid or missing timeout value specified");
+    }
+}
 
 uint16_t Options::parse_port_number(const std::string &port_str) const {
     try {
