@@ -12,8 +12,39 @@
 \usepackage{parskip}
 \usepackage{graphicx}
 \usepackage{svg}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{paracol}
 
 \setlength{\parindent}{0pt}
+
+\definecolor{darkgreen}{RGB}{0,100,0}
+\definecolor{darkyellow}{RGB}{200,150,0}
+\definecolor{lightblue}{RGB}{0,100,255}
+
+\lstset{
+    language=C++,              
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red},
+    commentstyle=\color{gray},
+    showstringspaces=false,
+    breaklines=true,
+    morekeywords=[2]{
+        unordered_map, string, unique_ptr, uint16_t, uint8_t, size_t,
+        Response, Message, sockaddr_storage, socklen_t, steady_clock, time_point
+    },
+    keywordstyle=[2]\color{darkgreen},
+    morekeywords=[3]{
+        move, make_unique, get_txid, send_message, get},
+    keywordstyle=[3]\color{darkyellow},
+    morekeywords=[4]{   
+        query, response, txid},
+    keywordstyle=[4]\color{lightblue}
+}
+
 
 \begin{document}
 
@@ -42,6 +73,12 @@ Projekt implementuje \textsc{DNS} \textit{resolver} s filtrovaním blokovaných 
 \subsection{Teória}
 \cite{rfc1034}
 \cite{rfc1035}
+\cite{wikipedia-trie-cs}
+\cite{dnsfilter-rcodes}
+\cite{qradar-dns-parsing}
+\cite{cabulous-dns-message}
+\cite{unix-dig-z-field}
+\cite{spathis-dns-compression}
 \newpage
 
 \section{Implementácia}
@@ -52,23 +89,212 @@ Preklad priebieha pomocou programu \texttt{Make}. Súbor \texttt{Makefile} obsah
 
 \subsection{Objektový návrh}
 Program bol implementovaný pomocou Objektovo orientovaného programovania (\textsc{OOP}).
-Na diagrame tried (obr. \ref{fig:class-diagram}) sú zobrazené jednotlivé triedy a vzťahy medzi nimi.
+Na diagrame tried (obr. \ref{fig:class-diagram}) sú zobrazené jednotlivé triedy a vzťahy medzi nimi.\newline
 
 \begin{figure}[h]
     \centering
-    \includegraphics[width=0.9\linewidth]{class-diagram.pdf}
+    \includegraphics[width=0.95\linewidth]{class-diagram.pdf}
     \caption{Diagram tried}
     \label{fig:class-diagram}
 \end{figure}
 
-\subsubsection{Options}
-\subsubsection{Trie}
-\subsubsection{Message}
-\subsubsection{Query}
-\subsubsection{Response}
-\subsubsection{Resolver}
-\subsubsection{Logger}
-\subsubsection{Exceptions}
+\subsection{Spracovanie argumentov}
+Spracovanie programových argumentov prebieha v triede \texttt{Options}. Hlavná metóda \texttt{parse} spracuje jednotlivé argumenty, prípadne ich hodnoty pomocou funkcie \texttt{getopt}. V prípade chyby je vyvolaná výnimka \texttt{OptionException}.
+
+\subsection{Filtrovanie domén}
+
+\subsubsection{Dátová štruktúra}
+Na rýchle filtrovanie domén je implementovaná dátová štruktúra \textbf{prefixový strom} v triede \texttt{Trie}. Uzol stromu obsahuje pravdivostný atribút \texttt{blocked} a asociatívne pole pre subdomény.
+
+\begin{lstlisting}
+struct Node {
+    bool blocked = false;
+    std::unordered_map<std::string, std::unique_ptr<Node>> children;
+};
+\end{lstlisting}
+
+Príklad záznamov blokovaných domén  a stromovej reprezentácie vypísanej pomocou metódy \texttt{print}.
+
+\begin{paracol}{2}
+
+\texttt{illegal.com}\\
+\texttt{dark.web.com}\\
+\texttt{propaganda.ru}\\
+\texttt{satelit.ru}\\
+\texttt{news.satelit.ru}\\
+\texttt{cn}\\
+\texttt{1cn}\\
+\texttt{hidden-cn}
+
+\switchcolumn
+
+\begin{lstlisting}[language, basicstyle=\ttfamily\small]
+hidden-cn: true
+1cn: true
+cn: true
+rs: 
+  satelit: true
+    news: true
+  propaganda: true
+com: 
+  web: 
+    dark: true
+  illegal: true
+\end{lstlisting}
+\end{paracol}
+
+\subsubsection{Inicializácia}
+Konštruktor triedy postupne číta zo súboru riadky s doménami, zavolaním metódy \texttt{parse\_domains} overí korektnosť domény podľa regulárneho výrazu a rozdelí ich na jednotlivé úrovne domény. Následne metóda \texttt{add\_domain} iteruje cez tieto úrovne vstupnej domény od najvyššej po najnižšiu, a postupným prechodom stromu od koreňa po listy vyhľadáva jednotlivé subdomény, v prípade výskutu pokračuje na ďalšiu úroveň, v opačnom prípade vloži nový uzol a pokračuje od tohto nového uzla. Uzlu obsahujucému najnižšiu úroveň vstupnej domény je nastevená hodnota \textit{blocked}. 
+
+\begin{algorithm}
+\caption{add\_domain(domain\_name)}
+\begin{algorithmic}
+\STATE node $\gets$ root
+\STATE domain\_subs $\gets$ empty list
+
+\IF{parse\_domain(domain\_name, domain\_subs) == false}
+    \STATE log warning
+    \STATE \textbf{return}
+\ENDIF
+
+\FOR{each sub in reverse(domain\_subs)}
+    \IF{sub is in node.children}
+        \STATE node $\gets$ node.children[sub]
+    \ELSE
+        \STATE create new child node for sub
+        \STATE node $\gets$ node.children[sub]
+    \ENDIF
+\ENDFOR
+
+\STATE node.blocked $\gets$ true
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Vyhľadávanie}
+Následné filtrovanie domény pri \textsc{DNS} dopyte od klienta prebieha volaním metódy \texttt{is\_blocked}, ktorá prechádza vytvorený strom domén, a v prípade blokovanej domény alebo subdomény vráti hodnotu \texttt{true}, inak hodnotu \texttt{false}.
+
+\begin{algorithm}
+\caption{is\_blocked(domain\_name)}
+\begin{algorithmic}
+\STATE node $\gets$ root
+\STATE domain\_subs $\gets$ empty list
+
+\IF{parse\_domain(domain\_name, domain\_subs) == false}
+    \STATE throw DomainException
+\ENDIF
+
+\FOR{each sub in reverse(domain\_subs)}
+    \IF{sub is not in node.children}
+        \STATE \textbf{return false}
+    \ENDIF
+    \STATE node $\gets$ node.children[sub]
+    \IF{node.blocked == true}
+        \STATE \textbf{return true}
+    \ENDIF
+\ENDFOR
+
+\STATE \textbf{return false}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Spracovanie správ}
+\subsubsection{Hlavička}
+Spracovanie hlavičky DNS správy prebieha v triede \texttt{Message}. Trieda obsahuje štruktúru \texttt{Header}, do ktorej je v konštruktore „rozparsovaných“ prvých 12 bajtov prijatého paketu.
+
+\begin{lstlisting}
+struct Header {
+    uint16_t id_;
+    uint16_t flags_;
+    uint16_t qdcount_;
+    uint16_t ancount_;
+    uint16_t nscount_;
+    uint16_t arcount_;
+};
+\end{lstlisting}
+
+Následne je zavolaná metóda \texttt{parse}, ktorá skontroluje hodnoty jednotlivých polí \textsc{DNS} hlavičky. Metódou \texttt{print} je možné tieto hodnoty vypísať.
+Pre spätnú serializáciu hlavičky do sieťového paketu je implementovaná metóda \texttt{create\_buffer}, ktorá prekopíruje dané dáta do poľa bajtov.
+
+\subsubsection{Otázka}
+Za spracovanie sekcie dopytu je zodpovedná trieda \texttt{Query}, ktorá dedí od rodičovskej triedy \texttt{Message}, a teda abstrahuje celú \texttt{DNS} správu typu dopyt. Táto trieda obsahuje štruktúru \texttt{Question}, do ktorej sú postupne „rozparsované“ jednotlivé polia z \textit{question} sekcie.
+
+\begin{lstlisting}
+struct Question {
+    uint8_t qname_[DOMAIN_SIZE + 1]; 
+    size_t qname_length_;
+    uint16_t qtype_;
+    uint16_t qclass_;
+};
+\end{lstlisting}
+
+Pre variabilnú dĺžku doménového mena je v triede uložená informácia o celkovej dĺžke sekcie \textit{question} do premennej \texttt{m\_question\_size}. Ak sa za touto sekciou v prijatom pakete nachádzajú ďalšie dáta, napríklad záznamy o \textsc{EDNS} a \textsc{DNSSEC}, sú prekopírované do poľa \texttt{m\_adittional\_buffer} a je uložená informácia o ich dĺžke do premennej \texttt{m\_adittional\_size}. Trieda rovnako ako rodičovská trieda obsahuje metódy \texttt{parse}, \texttt{print} a \texttt{create\_buffer}.
+
+\subsubsection{Odpoveď}
+Práca s DNS odpoveďou je zabezpečená triedout \texttt{Response}, ktorá je z optimalizačných dôvodov a faktu, že program odpoveď od \textit{upstream} server nemusí spracovávať len preposlať klientovi implementovaná ako \textit{wrapper} pre ukazateľ na objekt bázového typu \texttt{Message}. 
+
+Ak pri spracovávaní dopytu od klienta dôjde k chybe, vytvorí sa nový objekt typu \texttt{Response} nasledovným spôsobom:
+
+\begin{lstlisting}
+Response response(std::move(query), Message::rcode_type);
+\end{lstlisting}
+
+Ak bola objavená chyba počas vytvárania objektu \texttt{Query} tak nasledovným spôsobom:
+
+\begin{lstlisting}
+uint16_t txid = Message::get_txid(buffer, buffer_len);
+Response response(std::make_unique<Message>(), Message::rcode_type, txid));
+\end{lstlisting}
+
+V obidvoch prípadoch nasleduje odoslanie správy klientovi metódou \texttt{send\_message} z triedy \texttt{Resolver}. Ak sa nevyskytla žiadna chyba, prijatá odpoveď od \textit{upstream} serveru je klientovi preposlaná metódou \texttt{send\_bufffer} z triedy \texttt{Resolver}.
+
+\subsection{Logika programu}
+Riadiaca logika programu je implementovaná triedou \texttt{Resolver}, ktorej objekt je vytvorený vo funkcii \texttt{main} a následne je zavolaná verejná metóda \texttt{listen}.
+Vo funkcii \texttt{main} sú taktiež ošetrené prípadné vyvovalané výnimky výpisom chybovej hlášky a ukončením programu.
+
+\subsubsection{Inicializácia programu}
+Ako prvé sa v konštruktore objektu vytvoria inštancie objektov tried \texttt{Options} a \texttt{Trie}, následne sa inicializujú premenné pre sieťové prvky, získa sa adresa serveru v prípade zadania \textit{hostname}, vytvorí sa adresová štruktúra (\texttt{sockaddr\_storage} \footnote{Automaticky sa určí adresová štruktúra podľa typu zadanej adresy do funkcie \texttt{getaddrinfo}.}) a sieťová schránka (\texttt{socket}) pre komunikáciu so serverom. Tak isto sa vytvoria dve samostatné sieťové schránky pre IPv4 a IPv6 komunikaciu s klientami, z dôvodu, že na systémoch BSD nie sú \textbf{dual-stack} \texttt{sockety} predvolene povolené.
+
+\subsubsection{Súbežné spracovanie viacerých klientov}
+Pre spracovanie dopytov od viacerých klientov sú používané \textbf{neblokujúce} \texttt{sockety} nastavením hodnoty \textsc{O\_NONBLOCK} funkciou \texttt{fcntl}.
+Následne v metóde \texttt{listen} je v cykle volaná funkcia \texttt{select} nad troma schránkami. Keď niektorá zo schránok obsahuje pripravené dáta na prečítanie, využitím makra \textsc{FD\_ISSET} je zistené, ktorá schránka je aktívna a zavolá sa metóda \texttt{read\_and\_process} s daným \textsc{socketom} a typom očakávanej \textsc{DNS} správy.
+
+\subsubsection{Mechanizmus časovača a opätovného preposielana dopytov}
+V prípade vypršania časovača funkcie \texttt{select}, je zavolaná metóda \texttt{check\_pending\_queries}, ktorá iteruje cez asociatívne pole dopytov, ktoré boli do tohto poľa vložené pri ich prijatí programom. Táto metóda implementuje mechanizmus \texttt{timeout} a \texttt{retransmit} pre dopyty odoslané na \textit{upstream} server.
+
+Po vypršaní vlastného časovača dopytu pri poslednom opätovnom poslaní dopytu na server je klientovi odoslaná odpoveď s kódom \textsc{SERVFAIL} a záznam dopytu je odstránený z asociatívneho poľa \texttt{m\_pending\_queries}.
+
+Toto asociatatívne pole obsahuje páry \texttt{(m\_id\_counter, QueryInfo)}, kde kľúčom je počítadlo preposlaných dopytov, ktorým sa prepíše \texttt{txid} pole dopytu pred odoslaním na server a hodnotou je štruktúra obsahujúca nasledovné informácie pre dopyt.
+
+\begin{lstlisting}
+struct QueryInfo {
+    int sock_fd;
+    uint16_t orig_txid;
+    sockaddr_storage client_addr;
+    socklen_t client_addr_len;
+    std::unique_ptr<Query> query_ptr;
+    std::chrono::steady_clock::time_point timestamp;
+    int retry_count;
+};
+\end{lstlisting}
+
+\subsubsection{Spracovanie dopytov a odpovedí}
+Po prečítaní dát z aktívneho \texttt{socketu} funkciou \texttt{recvfrom} je podľa typu očakávanej \textsc{DNS} správy zavolaná metóda \texttt{process\_query} alebo \texttt{process\_response}.
+
+V prípade dopytu sa vytvorí z prijatého paketu objekt \texttt{Query}, ak ide o validnú správu overí sa, či dopytovaná doména nie je \textbf{blokovaná}, následne sa vytvorí sieťový paket, ktorý sa odošle na špecifikovaný server a vloží sa záznam o prebiehajúcom dopyte do asociatívneho poľa.
+
+Ak ide o odpoveď, overí sa identita serveru pomocou metódy \texttt{auth\_server}, ktorá porovná adresu a port odosielateľa správy a špecifikovaného \textit{upstream} servera. Následne sa metódou \texttt{search\_query} vyhľadá záznam o dopyte v asociatívnom poli podľa „vygenerovaného“ identifikačného čísla, v prípade úspechu sa prepíše položka \texttt{txid} na pôvodnú hodnotu a odpoveď sa odošle klientovi metódou \texttt{send\_buffer}.
+
+\subsection{Programový výpis}
+Na výpis programu je využívaná trieda \texttt{Logger}, v ktorej sú implementované metódy \texttt{debug},  \texttt{info}, \texttt{warning} a \texttt{error}. Ladiace a informačné výpisy na štandardný výstup (\texttt{stdout}) je možné zapnúť pomocou argumentov programu. Varovné a chybové hlásenia sú smerované na štandardný chybový výstup (\texttt{stderrr}).
+
+\subsection{Spracovanie chýb}
+V projekte sú chyby spracovávané využitím nasledovných výnimiek:
+\begin{itemize}
+    \item \texttt{OptionException} – výnimka signalizujúca chybu pri spracovaní vstupných parametrov
+    \item \texttt{DomainException} – výnimka upozorňujúca na neplatný formát domény
+    \item \texttt{NetworkException} – výnimka súvisiaca s chybami pri komunikácii v sieti 
+    \item \texttt{BufferException} – výnimka vyvolaná pri nesprávnej práci s pamäťovým \textit{bufferom}
+\end{itemize}
 
 \newpage
 
