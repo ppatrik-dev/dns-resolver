@@ -73,8 +73,8 @@ private:
     uint16_t m_port;
     std::string m_file;
     unsigned int m_ip;
-    uint16_t m_retry;
-    uint16_t m_timeout;
+    int m_retry;
+    int m_timeout;
     bool m_debug;
     bool m_verbose;
 
