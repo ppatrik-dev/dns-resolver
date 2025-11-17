@@ -70,15 +70,29 @@
 \subsection{Popis projektu}
 Projekt implementuje \textsc{DNS} \textit{resolver} s filtrovaním blokovaných domén. Program prijíma prichádzajúce \textsc{DNS} dopyty od klientov, skontroluje dopytované doménové meno podľa zoznamu blokovaných domén. Ak ide o povolenú doménu prepošle dopyt na špecifikovaný \textsc{DNS} server a vráti klientovi danú odpoveď, v opačnom prípade oznámi klientovi o vyfiltrovní domény.
 
-\subsection{Teória}
-\cite{rfc1034}
-\cite{rfc1035}
-\cite{wikipedia-trie-cs}
-\cite{dnsfilter-rcodes}
-\cite{qradar-dns-parsing}
-\cite{cabulous-dns-message}
-\cite{unix-dig-z-field}
-\cite{spathis-dns-compression}
+\subsection{Teória k projektu}
+
+\subsubsection{Popis DNS}
+DNS (Domain Name System) slúži na preklad doménových mien na IP adresy a naopak \cite{rfc1034}. Základnú štruktúru tvoria TLD (Top-Level Domain), subdomény a záznamy (A, AAAA, CNAME, MX, NS, TXT) \cite{rfc1035}. DNS umožňuje efektívnu navigáciu na internete a správu hierarchických domén.
+
+\subsubsection{DNS Resolver}
+DNS Resolver prijíma dotazy od klientov, komunikuje s autoritatívnymi servermi a vracia odpoveď. Môže byť \textbf{iteratívny} alebo \textbf{rekurzívny} \cite{wiki:public_recursive_name_server}. Iteratívny resolver, vráti klientovi výslednú IP adresu alebo ho odkáže na ďalší server, ktorý by mohol vedieť preložiť danú doménu na IP adresu. Pričom rekurzívny resolver príjme požiadavok od klienta a postupne vykoná všetky potrebné kroky k získaniu IP adresy. Moderné resolvery často obsahujú \textbf{filtrovanie} blokujúcich domén a logovanie dotazov \cite{wiki:dns_blocking}. 
+
+\subsubsection{Spracovanie DNS správ}
+Základná DNS správa obsahuje \textbf{hlavičku}, sekciu \textbf{dopytu} a sekciu \textbf{odpovede} \cite{cabulous-dns-message}.
+
+Hlavička správy obsahuje identifikátor transakcie (Transaction ID), rôzne flagy, počet záznamov v jednotlivých sekciách a polia určené pre rekurzívne dotazy. Medzi dôležité flagy patria \textsc{QR} (Query~/Response), \textsc{AA} (Authoritative Answer), \textsc{TC} (Truncated), \textsc{RD} (Recursion Desired), \textsc{RA} (Recursion Available), bity DNSSEC (\textsc{AD}, \textsc{CD}) a tiež \textsc{RCODE}, ktorý informuje o výsledku dotazu \cite{dnsfilter-rcodes,qradar-dns-parsing,unix-dig-z-field}.
+
+Sekcia dopytu obsahuje názov domény (\textsc{QNAME}), typ dotazu (\textsc{QTYPE}) a triedu (\textsc{QCLASS}), zatiaľ čo sekcia odpovede obsahuje príslušné resource records (RR), vrátane TTL (Time To Live), typu a hodnoty záznamu.
+
+Tieto informácie sú kľúčové pre implementáciu resolvera, pretože umožňujú správne spracovanie a vyhodnotenie dotazu, vrátane rozhodovania o retransmisiách alebo odpovediach s chybovými kódmi.
+
+\subsubsection{Kompresia doménových mien}
+V DNS správach sa často používa \textbf{kompresia} názvov domén, na zníženie veľkosti prenášaných dát. Každý názov domény je v správe reprezentovaný ako postupnosť \textit{labelov}, kde každý \textit{label} obsahuje svoju dĺžku a znaky. Pri opakovaní rovnakých alebo čiastočne zhodných domén v správe sa namiesto duplikácie použijú \textbf{ukazatele}, ktoré odkazujú na predchádzajúce výskyty \textit{labelov} \cite{spathis-dns-compression}.  
+
+\subsubsection{Dátové štruktúry}
+Na reprezentáciu hierarchickej štruktúry domén sa používa dátová štruktúra \textbf{Trie} \cite{wikipedia-trie-cs}. Ktorá umožňuje efektívne vyhľadávanie domén a subdomén. Trie zároveň umožňuje kompresiu doménových mien využitím spoločných prefixov, čo znižuje pamäťovú náročnosť a zrýchľuje operácie pri spracovaní veľkého množstva domén, ako je tomu v DNS serveroch.
+
 \newpage
 
 \section{Implementácia}
@@ -305,7 +319,7 @@ Testy boli implementované v jazyku \texttt{bash}. Na testovanie funkčnosti pro
 
 Spustenie všetkých testov je možné zavolaním príkazu \texttt{make test} alebo spustením hlavného testovacieho scriptu \texttt{test.sh} v priečinku \texttt{tests}, prípadne je možné pomocou parametrov scriptu určiť, ktorē testovacie sady sa majū spustiť. 
 
-\subsection{Trieda Query}
+\subsection{Testovanie triedy Query}
 Testovacia sada je rozdelená na dve časti:
 \begin{enumerate}
     \item Testovacie scenáre pre hlavičku \textsc{DNS} správy (trieda \texttt{Message}).
@@ -337,7 +351,7 @@ Testovacia sada je rozdelená na dve časti:
     \end{itemize}
 \end{enumerate}
 
-\subsection{Trieda Trie}
+\subsection{Testovanie triedy Trie}
 Testovacia sada je rozdelená na nasledovné tri časti:
 \begin{itemize}
     \item \textsc{BLOCKED} - 10 testovacích scenárov s blokovanými doménami
@@ -345,7 +359,7 @@ Testovacia sada je rozdelená na nasledovné tri časti:
     \item \textsc{INVALID} - 5 testovacích scenárov s neplatnými doménami
 \end{itemize}
 
-\subsection{Trieda Resolver}
+\subsection{Testovanie triedy Resolver}
 Testovacia sada obsahuje nasledovné testovacie scenáre:
 \begin{enumerate}
     \item \textsc{SERVER\_IPV4} – použitie \textit{upstream} servera s IPv4 adresou, výsledok \textsc{NOERROR}
