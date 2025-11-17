@@ -16,7 +16,7 @@
  * @class Trie
  * @brief Trie-based structure for storing and querying blocked domain names.
  *
- * The Trie class provides an efficient prefix-based lookup structure used for
+ * The Trie class implements an efficient prefix-based lookup structure used for
  * domain filtering. It supports loading domain names from a file, parsing them
  * into hierarchical labels, and determining whether a requested domain or any
  * of its parent domains is flagged as blocked. The implementation stores the domain 

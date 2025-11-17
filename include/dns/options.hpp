@@ -60,11 +60,10 @@
  * @class Options
  * @brief Handles parsing and storage of command-line configuration options.
  *
- * The Options class is responsible for interpreting command-line arguments and
- * maintaining the resulting configuration values used by the application.
- * It sets reasonable default values and allows users to override them through
- * CLI parameters. Typical options include server address, port number, IP
- * version, debugging mode, and verbose output setting.
+ * The Options class is responsible for parsing command-line arguments and
+ * setting the resulting configuration values used by the program.
+ * Options include server address, port number, IP version, filter file,
+ * debugging mode, and verbose output setting.
  */
 class Options {
 private:
