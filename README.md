@@ -16,7 +16,7 @@ This project implements a custom DNS resolver with built-in domain filtering. It
 ## Usage
 ### Program options
 ```
-./dns -s server [-p port] -f filter_file [-i version] [-d] [-v] [-h]
+./dns -s server [-p port] -f filter_file [-i version] [-r count] [-t time] [-d] [-v] [-h]
 ```
 
 | Option       | Description                                           |
@@ -25,6 +25,8 @@ This project implements a custom DNS resolver with built-in domain filtering. It
 | `-p port`    | Optional. Port number the resolver listens on (default: 53). |
 | `-f filter_file` | Path to the file containing domains to block.     |
 | `-i version` | Optional. Force IP version for upstream queries: `4` for IPv4, `6` for IPv6. |
+| `-r count`  | Optional. Number of retransmits (default: 1). |
+| `-t time` | Optional. Time to wait for response (default: 500 ms).
 | `-d`        | Optional. Enable debug mode. |
 | `-v`        | Optional. Enable verbose mode. |
 | `-h`        | Print help message. |
